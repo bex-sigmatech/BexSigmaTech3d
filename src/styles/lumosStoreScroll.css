@@ -2669,15 +2669,142 @@ body.lumos-store-ad-active .live-voice-hud-wrap {
   transform: translateY(-2px);
 }
 
+/* Desktop hides mobile-only carousels, floating hero cards, and swipe dots */
+.lumos-cta-mobile,
+.lumos-hero-float-cards,
+.lumos-mobile-pillars-carousel-wrap,
+.lumos-mobile-dots {
+  display: none;
+}
+
+.lumos-cta-desktop {
+  display: inline;
+}
+
 /* ══════════════════════════════════════════════════════════════════════════
-   MOBILE RESPONSIVENESS (100% FLUID & ERROR-FREE)
+   MOBILE RESPONSIVENESS (100% PREMIUM APP EXPERIENCE — CREAM / BLACK / GOLD)
+   Desktop (>900px) remains untouched.
    ══════════════════════════════════════════════════════════════════════════ */
 @media (max-width: 900px) {
+  .lumos-cta-desktop {
+    display: none !important;
+  }
+
+  .lumos-cta-mobile {
+    display: inline !important;
+  }
+
+  .lumos-pink-bg-glow {
+    display: none !important;
+  }
+
+  @keyframes lumosGoldPulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.05); }
+  }
+
+  @keyframes lumosGoldShine {
+    0% { transform: translateX(-140%) skewX(-22deg); }
+    45%, 100% { transform: translateX(240%) skewX(-22deg); }
+  }
+
+  /* Scroll Reveal Fade + Slide Up (0.6s smooth, mobile only) */
+  .lumos-mob-reveal,
+  .lumos-stat-item,
+  .lumos-drag-card,
+  .lumos-3d-cube,
+  .lumos-buybox-card {
+    opacity: 0;
+    transform: translateY(28px);
+    transition: opacity 0.6s cubic-bezier(0.16, 1, 0.3, 1), transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .lumos-mob-reveal.lumos-mob-visible,
+  .lumos-stat-item.lumos-mob-visible,
+  .lumos-drag-card.lumos-mob-visible,
+  .lumos-3d-cube.lumos-mob-visible,
+  .lumos-buybox-card.lumos-mob-visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* ZERO PINK ON MOBILE: Cream (#F2EFE9) + Black (#0C0C0C/#111111) + Gold (#D4AF37/#C9A227) */
+  .lumos-pink-price-badge {
+    background: linear-gradient(135deg, #D4AF37, #C9A227) !important;
+    color: #111111 !important;
+    box-shadow: 0 8px 24px rgba(212, 175, 55, 0.38) !important;
+    animation: lumosGoldPulse 2.2s ease-in-out infinite;
+    font-size: 0.86rem;
+    padding: 9px 16px;
+  }
+
+  .lumos-hero-buy-btn,
+  .lumos-repeat-buy-btn,
+  .lumos-sticky-buy-btn,
+  .lumos-action-btn-primary,
+  .lumos-ticker-btn,
+  .lumos-callout-pink-btn,
+  .lumos-cube-pink-cta,
+  .lumos-mpcard-buy-btn {
+    background: linear-gradient(135deg, #D4AF37 0%, #C9A227 100%) !important;
+    color: #111111 !important;
+    border-radius: 16px !important;
+    box-shadow: 0 12px 28px rgba(212, 175, 55, 0.36) !important;
+    position: relative;
+    overflow: hidden;
+    font-weight: 950 !important;
+  }
+
+  .lumos-hero-buy-btn::after,
+  .lumos-action-btn-primary::after,
+  .lumos-sticky-buy-btn::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 42%;
+    height: 100%;
+    background: rgba(255, 255, 255, 0.42);
+    transform: translateX(-140%) skewX(-22deg);
+    animation: lumosGoldShine 2.8s ease-in-out infinite;
+    pointer-events: none;
+  }
+
+  .lumos-hero-buy-btn,
+  .lumos-hero-cart-btn,
+  .lumos-repeat-buy-btn,
+  .lumos-action-btn-primary,
+  .lumos-action-btn-cart,
+  .lumos-mpcard-buy-btn {
+    min-height: 56px !important;
+    width: 100% !important;
+    justify-content: center;
+    border-radius: 16px !important;
+  }
+
+  .lumos-hero-cart-btn {
+    background: #FFFFFF !important;
+    color: #111111 !important;
+    border: 2px solid #111111 !important;
+  }
+
+  .lumos-strike-arrow,
+  .lumos-strike-new {
+    color: #C9A227 !important;
+  }
+
+  .lumos-strike-new {
+    font-size: clamp(56px, 15.5vw, 72px) !important;
+    font-weight: 950 !important;
+    line-height: 0.95 !important;
+  }
+
   .lumos-hero-section {
-    padding: 16px 16px 36px;
-    min-height: auto;
+    padding: 16px 16px 28px;
+    min-height: 100dvh;
     max-width: 100%;
     overflow: hidden;
+    background-color: #F2EFE9 !important;
   }
 
   .lumos-hero-top-bar {
@@ -2711,28 +2838,100 @@ body.lumos-store-ad-active .live-voice-hud-wrap {
 
   .lumos-hero-ad-grid {
     grid-template-columns: 1fr;
-    gap: 20px;
+    gap: 18px;
     margin: 8px 0 12px;
   }
 
-  .lumos-hero-buy-btn,
-  .lumos-hero-cart-btn,
-  .lumos-repeat-buy-btn {
-    width: 100%;
-    justify-content: center;
+  .lumos-hero-headline {
+    font-size: clamp(38px, 10vw, 48px) !important;
+    line-height: 1.02 !important;
+    max-width: 100%;
+  }
+
+  .lumos-hero-subhead {
+    font-size: 1rem;
+    margin: 12px 0;
   }
 
   .lumos-centerpiece-compact {
-    min-height: 140px !important;
+    min-height: 220px !important;
+    padding: 26px 0 12px;
   }
 
+  /* Mobile-only Floating Cards Overlapping Hero Visual */
+  .lumos-hero-float-cards {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: 8;
+    pointer-events: none;
+  }
+
+  .lumos-float-app-card {
+    position: absolute;
+    background: #111111;
+    color: #F2EFE9;
+    border: 1.5px solid #D4AF37;
+    border-radius: 16px;
+    padding: 10px 14px;
+    box-shadow: 0 16px 34px rgba(0, 0, 0, 0.25);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .lumos-float-app-card.is-left {
+    top: -6px;
+    left: 2px;
+    transform: rotate(-3.5deg);
+  }
+
+  .lumos-float-app-card.is-right {
+    bottom: 22px;
+    right: 2px;
+    background: #F2EFE9;
+    color: #111111;
+    border-color: #C9A227;
+    transform: rotate(3.5deg);
+  }
+
+  .lumos-float-tag {
+    font-family: 'Syne', 'Outfit', sans-serif;
+    font-size: 0.86rem;
+    font-weight: 900;
+  }
+
+  .lumos-float-app-card.is-left .lumos-float-tag {
+    color: #D4AF37;
+  }
+
+  .lumos-float-sub {
+    font-size: 0.7rem;
+    font-weight: 700;
+    opacity: 0.85;
+  }
+
+  /* Sticky Bottom Bar on Mobile: slides up after scrolling past hero */
   .lumos-sticky-buy-bar {
+    background: #0c0c0c !important;
+    border-top: 2px solid #D4AF37 !important;
     padding: 9px 12px;
     gap: 8px;
+    transform: translateY(120%);
+    opacity: 0;
+    pointer-events: none;
+    transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.25s ease;
+  }
+
+  .lumos-sticky-buy-bar.is-sticky-visible {
+    transform: translateY(0);
+    opacity: 1;
+    pointer-events: auto;
   }
 
   .lumos-sticky-title {
-    font-size: 0.7rem;
+    font-size: 0.72rem;
+    color: #F2EFE9;
     white-space: nowrap;
   }
 
@@ -2741,15 +2940,11 @@ body.lumos-store-ad-active .live-voice-hud-wrap {
   }
 
   .lumos-sticky-buy-btn {
-    padding: 8px 12px;
-    font-size: 0.72rem;
+    min-height: 44px !important;
+    padding: 8px 14px !important;
+    font-size: 0.76rem !important;
     flex-shrink: 0;
-  }
-
-  .lumos-hero-headline {
-    font-size: clamp(1.4rem, 6.2vw, 2.2rem) !important;
-    line-height: 1.08;
-    max-width: 100%;
+    border-radius: 12px !important;
   }
 
   .lumos-hero-side-sub {
@@ -2781,13 +2976,38 @@ body.lumos-store-ad-active .live-voice-hud-wrap {
     gap: 16px;
   }
 
+  .lumos-stat-item {
+    border-radius: 16px !important;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.08);
+    padding: 22px 18px;
+    background: #FFFFFF;
+    border: 1px solid rgba(17, 17, 17, 0.12);
+  }
+
+  .lumos-stat-item.is-suite-pill {
+    background: #111111 !important;
+    color: #F2EFE9 !important;
+    border: 1.5px solid #D4AF37 !important;
+  }
+
+  .lumos-stat-item.is-suite-pill .lumos-stat-val,
+  .lumos-stat-item.is-suite-pill .lumos-stat-label {
+    color: #D4AF37 !important;
+  }
+
   .lumos-stat-divider {
     display: none;
   }
 
+  .lumos-repeat-cta-strip {
+    border-radius: 16px !important;
+    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.1);
+  }
+
   .lumos-loved-section {
-    padding: 70px 18px 80px;
+    padding: 56px 16px 64px;
     min-height: auto;
+    background: #111111 !important;
   }
 
   .lumos-loved-inner {
@@ -2811,9 +3031,18 @@ body.lumos-store-ad-active .live-voice-hud-wrap {
     position: relative !important;
     height: auto !important;
     display: flex;
-    flex-direction: column;
-    gap: 24px;
-    margin: 0 auto 30px;
+    flex-direction: row;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    gap: 14px;
+    padding: 6px 4px 18px;
+    margin: 0 auto 24px;
+  }
+
+  .lumos-drag-stage::-webkit-scrollbar {
+    display: none;
   }
 
   .lumos-drag-card {
@@ -2821,53 +3050,217 @@ body.lumos-store-ad-active .live-voice-hud-wrap {
     top: auto !important;
     left: auto !important;
     transform: none !important;
-    width: 100% !important;
-    max-width: 340px;
-    margin: 0 auto;
+    flex: 0 0 80vw !important;
+    max-width: 310px !important;
+    scroll-snap-align: center;
+    border-radius: 16px !important;
+    box-shadow: 0 18px 36px rgba(0, 0, 0, 0.35) !important;
+  }
+
+  .lumos-drag-card.card-pink-worldwide,
+  .lumos-drag-card.card-pink-long {
+    background: #1a1a1a !important;
+    color: #F2EFE9 !important;
+    border: 1.5px solid #D4AF37 !important;
+  }
+
+  .lumos-drag-card.card-mint-near,
+  .lumos-drag-card.card-mint-approach {
+    background: #F2EFE9 !important;
+    color: #111111 !important;
+    border: 1.5px solid #C9A227 !important;
+  }
+
+  .lumos-sticker-badge,
+  .lumos-sticker-badge.is-pink {
+    background: #D4AF37 !important;
+    color: #111111 !important;
+  }
+
+  .lumos-drag-pill {
+    background: #D4AF37 !important;
+    color: #111111 !important;
   }
 
   .lumos-ticker-strip {
     flex-direction: column;
     align-items: stretch;
-    border-radius: 20px;
+    border-radius: 16px;
+    background: #1a1a1a !important;
+    border: 1px solid #D4AF37 !important;
   }
 
   .lumos-products-section {
-    padding: 70px 20px 100px;
+    padding: 56px 16px 72px;
+    background: #F2EFE9 !important;
   }
 
+  /* Hide desktop split accordion on mobile; show Horizontal Snap Swipe Carousel */
   .lumos-products-split-layout {
-    grid-template-columns: 1fr;
+    display: none !important;
   }
 
-  .lumos-product-preview-pane {
-    position: relative;
-    top: 0;
+  .lumos-mobile-pillars-carousel-wrap {
+    display: block;
+    margin-top: 18px;
   }
 
-  .lumos-row-main-grid {
-    grid-template-columns: 36px 1fr 34px;
-    gap: 10px;
+  .lumos-mobile-pillars-carousel {
+    display: flex;
+    gap: 14px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding: 8px 4px 16px;
   }
 
-  .lumos-row-category {
+  .lumos-mobile-pillars-carousel::-webkit-scrollbar {
     display: none;
   }
 
-  .lumos-suite-callout-bar {
-    grid-template-columns: 1fr;
+  .lumos-mobile-pillar-card {
+    flex: 0 0 84vw;
+    max-width: 340px;
+    scroll-snap-align: center;
+    background: #111111;
+    color: #F2EFE9;
+    border: 1.5px solid #D4AF37;
+    border-radius: 16px;
+    padding: 18px;
+    box-shadow: 0 18px 38px rgba(0, 0, 0, 0.28);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
   }
 
-  .lumos-callout-pink-btn {
+  .lumos-mpcard-top {
+    display: flex;
     justify-content: space-between;
+    align-items: center;
+  }
+
+  .lumos-mpcard-idx {
+    font-family: monospace;
+    font-size: 0.78rem;
+    font-weight: 800;
+    color: #D4AF37;
+    letter-spacing: 0.08em;
+  }
+
+  .lumos-mpcard-price-tag {
+    background: #D4AF37;
+    color: #111111;
+    font-size: 0.76rem;
+    font-weight: 900;
+    padding: 4px 11px;
+    border-radius: 999px;
+  }
+
+  .lumos-mpcard-img {
+    width: 100%;
+    height: 156px;
+    object-fit: cover;
+    border-radius: 12px;
+    border: 1px solid rgba(212, 175, 55, 0.35);
+  }
+
+  .lumos-mpcard-title {
+    font-family: 'Syne', 'Outfit', sans-serif;
+    font-size: 1.28rem;
+    font-weight: 900;
+    color: #FFFFFF;
+    margin: 0;
+    line-height: 1.15;
+  }
+
+  .lumos-mpcard-sub {
+    font-size: 0.84rem;
+    line-height: 1.45;
+    color: #d6d3ce;
+    margin: 0;
+  }
+
+  .lumos-mpcard-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .lumos-mpcard-chip {
+    background: rgba(212, 175, 55, 0.14);
+    border: 1px solid rgba(212, 175, 55, 0.4);
+    color: #F2EFE9;
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 4px 9px;
+    border-radius: 8px;
+  }
+
+  .lumos-mpcard-buy-btn {
+    border: none;
+    margin-top: auto;
+    font-family: 'Syne', 'Outfit', sans-serif;
+    font-size: 0.94rem;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+  }
+
+  .lumos-mobile-dots {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    margin: 8px 0 4px;
+  }
+
+  .lumos-mobile-dot {
+    width: 8px;
+    height: 8px;
+    padding: 0;
+    border: none;
+    border-radius: 999px;
+    background: rgba(17, 17, 17, 0.25);
+    cursor: pointer;
+    transition: width 0.25s ease, background-color 0.25s ease;
+  }
+
+  .lumos-mobile-dot.active {
+    width: 24px;
+    background: #D4AF37;
   }
 
   .lumos-reviews-section {
-    padding: 70px 18px 80px;
+    padding: 56px 16px 72px;
+    background: #F2EFE9 !important;
   }
 
+  /* Reviews Auto-Sliding + Manual Swipe Carousel on Mobile */
   .lumos-reviews-cards-grid {
-    grid-template-columns: 1fr;
+    display: flex !important;
+    flex-direction: row !important;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    gap: 14px;
+    padding: 8px 4px 16px;
+  }
+
+  .lumos-reviews-cards-grid::-webkit-scrollbar {
+    display: none;
+  }
+
+  .lumos-review-card {
+    flex: 0 0 88vw !important;
+    max-width: 356px !important;
+    scroll-snap-align: center;
+    border-radius: 16px !important;
+    border: 1.5px solid #D4AF37 !important;
+    background: #FFFFFF !important;
+    box-shadow: 0 18px 36px rgba(0, 0, 0, 0.14) !important;
+    padding: 18px !important;
   }
 
   .lumos-review-card-top {
@@ -2876,7 +3269,18 @@ body.lumos-store-ad-active .live-voice-hud-wrap {
 
   .lumos-review-photo {
     width: 100%;
-    height: 180px;
+    height: 170px;
+    border-radius: 12px !important;
+  }
+
+  .lumos-review-big-bracket {
+    color: #C9A227 !important;
+  }
+
+  .lumos-review-pill {
+    background: #F2EFE9 !important;
+    border: 1px solid #D4AF37 !important;
+    color: #111111 !important;
   }
 
   .lumos-expert-section {
@@ -2950,11 +3354,60 @@ body.lumos-store-ad-active .live-voice-hud-wrap {
   }
 
   .lumos-buybox-section {
-    padding: 60px 16px 80px;
+    min-height: 100dvh;
+    background: #070707 !important;
+    padding: 48px 16px 110px;
+    display: flex;
+    align-items: center;
   }
 
   .lumos-buybox-card {
-    padding: 40px 18px;
+    width: 100%;
+    padding: 36px 18px;
+    border-radius: 16px !important;
+    border: 1.5px solid #D4AF37 !important;
+    background: #111111 !important;
+    box-shadow: 0 24px 56px rgba(0, 0, 0, 0.72) !important;
+  }
+
+  .lumos-buybox-heading {
+    font-size: clamp(38px, 10vw, 48px) !important;
+    line-height: 1.04 !important;
+  }
+
+  .lumos-action-btn-cart {
+    border: 2px solid #D4AF37 !important;
+    color: #D4AF37 !important;
+    background: transparent !important;
+  }
+
+  .lumos-footer-bex,
+  .lumos-footer-bex svg,
+  .lumos-face-tab.active,
+  .lumos-cube-num,
+  .lumos-cube-role,
+  .lumos-suite-count-bracket,
+  .lumos-cube-letter,
+  .lumos-cube-arrow {
+    color: #D4AF37 !important;
+  }
+
+  .lumos-cart-badge-count,
+  .lumos-cube-photo-badge,
+  .lumos-cube-hover-pill {
+    background: #D4AF37 !important;
+    color: #111111 !important;
+  }
+
+  .lumos-torn-paper-edge,
+  .lumos-torn-bottom-black-edge {
+    display: none;
+  }
+
+  .lumos-face-tab.active {
+    background: #D4AF37 !important;
+    color: #111111 !important;
+    border-color: #D4AF37 !important;
   }
 
   .lumos-buybox-actions {

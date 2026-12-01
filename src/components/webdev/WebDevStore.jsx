@@ -321,6 +321,31 @@ export default function WebDevStore() {
   const [activePreviewProd, setActivePreviewProd] = useState(SUITE_PILLARS[0])
   const [expandedPillarId, setExpandedPillarId] = useState(null)
 
+  // Mobile-Only App States (Desktop >900px untouched)
+  const [showMobileSticky, setShowMobileSticky] = useState(false)
+  const [mobilePillarIdx, setMobilePillarIdx] = useState(0)
+  const [mobileReviewIdx, setMobileReviewIdx] = useState(0)
+  const mobilePillarCarouselRef = useRef(null)
+  const mobileReviewsCarouselRef = useRef(null)
+  const isReviewTouchingRef = useRef(false)
+
+  /** Compute nearest horizontal carousel slide index from scrollLeft. */
+  const syncCarouselDot = (el, count, setter) => {
+    if (!el || count <= 1) return
+    const maxScroll = el.scrollWidth - el.clientWidth
+    if (maxScroll <= 0) return
+    const ratio = el.scrollLeft / maxScroll
+    setter(Math.max(0, Math.min(count - 1, Math.round(ratio * (count - 1)))))
+  }
+
+  /** Smooth-scroll horizontal mobile carousel to a chosen dot index. */
+  const scrollCarouselTo = (el, idx, count, setter) => {
+    if (!el || count <= 1) return
+    const maxScroll = el.scrollWidth - el.clientWidth
+    el.scrollTo({ left: (maxScroll * idx) / (count - 1), behavior: 'smooth' })
+    setter(idx)
+  }
+
   // Lumos Line Tilt Effect on Product Rows (initTilt)
   const [rowTilts, setRowTilts] = useState({})
   const handleRowMouseMove = (id, e) => {
@@ -379,6 +404,72 @@ export default function WebDevStore() {
   const [isPaying, setIsPaying] = useState(false)
   const [toast, setToast] = useState(null)
   const showToast = (msg, type = 'error') => { setToast({ msg, type }); setTimeout(() => setToast(null), 4000) }
+
+  // Mobile-only sticky scroll detection, 3s Reviews auto-slide, and Fade+Slide-Up scroll reveals
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const sc = containerRef.current
+
+    const revealNodes = () =>
+      document.querySelectorAll(
+        '.lumos-mob-reveal, .lumos-stat-item, .lumos-drag-card, .lumos-3d-cube, .lumos-buybox-card'
+      )
+
+    const revealVisibleMobileCards = () => {
+      const vh = window.innerHeight || 844
+      revealNodes().forEach((node) => {
+        const r = node.getBoundingClientRect()
+        if (r.top < vh * 0.96 && r.bottom > 0) {
+          node.classList.add('lumos-mob-visible')
+        }
+      })
+    }
+
+    const handleStickyScroll = () => {
+      const y = sc ? sc.scrollTop : window.scrollY
+      setShowMobileSticky(y > 180)
+      revealVisibleMobileCards()
+    }
+    sc?.addEventListener('scroll', handleStickyScroll, { passive: true })
+
+    const reviewAutoTimer = setInterval(() => {
+      if (window.innerWidth > 900 || isReviewTouchingRef.current) return
+      setMobileReviewIdx((prev) => {
+        const next = (prev + 1) % SUITE_REVIEWS.length
+        const el = mobileReviewsCarouselRef.current
+        if (el) {
+          const maxScroll = el.scrollWidth - el.clientWidth
+          if (maxScroll > 0) {
+            el.scrollTo({ left: (maxScroll * next) / (SUITE_REVIEWS.length - 1), behavior: 'smooth' })
+          }
+        }
+        return next
+      })
+    }, 3000)
+
+    let mobObs = null
+    if ('IntersectionObserver' in window) {
+      mobObs = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              entry.target.classList.add('lumos-mob-visible')
+              mobObs.unobserve(entry.target)
+            }
+          })
+        },
+        { root: sc || null, threshold: 0.02 }
+      )
+      revealNodes().forEach((node) => mobObs.observe(node))
+    }
+    revealVisibleMobileCards()
+
+    return () => {
+      sc?.removeEventListener('scroll', handleStickyScroll)
+      clearInterval(reviewAutoTimer)
+      mobObs?.disconnect()
+    }
+  }, [])
 
   // Ensure page always starts at top on mount & hide distracting global HUD pills strictly on /store
   useEffect(() => {
@@ -842,7 +933,8 @@ export default function WebDevStore() {
                 className="lumos-hero-buy-btn interactive"
                 onClick={() => handleOpenCheckoutModal(PRODUCTS[0])}
               >
-                <span>⚡ BUY ALL-IN-ONE SUITE - {displayPrice}</span>
+                <span className="lumos-cta-desktop">⚡ BUY ALL-IN-ONE SUITE - {displayPrice}</span>
+                <span className="lumos-cta-mobile">⚡ BUY NOW - {displayPrice} →</span>
               </button>
               <button
                 type="button"
@@ -858,8 +950,20 @@ export default function WebDevStore() {
             </div>
           </div>
 
-          {/* Right: Compact BEX Watermark + Metallic Logo with Drips */}
+          {/* Right: Compact BEX Watermark + Metallic Logo with Drips (+ Mobile Floating Overlay Cards) */}
           <div className="lumos-centerpiece-wrap lumos-centerpiece-compact">
+            {/* Mobile-only floating cards overlapping the hero logo stage */}
+            <div className="lumos-hero-float-cards" aria-hidden="true">
+              <div className="lumos-float-app-card is-left">
+                <span className="lumos-float-tag">⚡ 1000+ Templates</span>
+                <span className="lumos-float-sub">Sales · Finance · HR · CRM</span>
+              </div>
+              <div className="lumos-float-app-card is-right">
+                <span className="lumos-float-tag">🔒 Lifetime Access</span>
+                <span className="lumos-float-sub">One-time {displayPrice} · Drive</span>
+              </div>
+            </div>
+
             <div className="lumos-bex-watermark" aria-hidden="true">
               BEX
             </div>
@@ -1330,6 +1434,51 @@ export default function WebDevStore() {
             </div>
           </div>
 
+          {/* Mobile-Only Horizontal Swipe Carousel for 5 Pillars (Black Cards + Gold Borders + Gold ₹199) */}
+          <div className="lumos-mobile-pillars-carousel-wrap">
+            <div
+              ref={mobilePillarCarouselRef}
+              className="lumos-mobile-pillars-carousel"
+              onScroll={(e) => syncCarouselDot(e.currentTarget, SUITE_PILLARS.length, setMobilePillarIdx)}
+            >
+              {SUITE_PILLARS.map((pillar) => (
+                <article key={pillar.id} className="lumos-mobile-pillar-card lumos-mob-reveal">
+                  <div className="lumos-mpcard-top">
+                    <span className="lumos-mpcard-idx">PILLAR {pillar.index}</span>
+                    <span className="lumos-mpcard-price-tag">{displayPrice} ONLY</span>
+                  </div>
+                  <img src={pillar.image} alt={pillar.name} className="lumos-mpcard-img" loading="lazy" />
+                  <h3 className="lumos-mpcard-title">{pillar.name}</h3>
+                  <p className="lumos-mpcard-sub">{pillar.tagline}</p>
+                  <div className="lumos-mpcard-chips">
+                    {pillar.highlights.map((h) => (
+                      <span key={h} className="lumos-mpcard-chip">✓ {h}</span>
+                    ))}
+                  </div>
+                  <button
+                    type="button"
+                    className="lumos-mpcard-buy-btn interactive"
+                    onClick={() => handleOpenCheckoutModal(PRODUCTS[0])}
+                  >
+                    <span>BUY SUITE - {displayPrice} →</span>
+                  </button>
+                </article>
+              ))}
+            </div>
+
+            <div className="lumos-mobile-dots" role="tablist" aria-label="Suite pillars slides">
+              {SUITE_PILLARS.map((pillar, idx) => (
+                <button
+                  key={pillar.id}
+                  type="button"
+                  aria-label={`View pillar ${idx + 1}`}
+                  className={`lumos-mobile-dot ${mobilePillarIdx === idx ? 'active' : ''}`}
+                  onClick={() => scrollCarouselTo(mobilePillarCarouselRef.current, idx, SUITE_PILLARS.length, setMobilePillarIdx)}
+                />
+              ))}
+            </div>
+          </div>
+
           <div className="lumos-products-split-layout">
             {/* Left Sticky Preview Box (Matching Lumos Video Frame 6: TEXT BEHIND IMAGE + BOX ROUNDING!) */}
             <div className="lumos-product-preview-pane">
@@ -1665,7 +1814,13 @@ export default function WebDevStore() {
         {/* Sticky 3D Perspective Zoom Stage (Matching Video Frame 9) */}
         <div className="lumos-reviews-relative-block">
           <div className="lumos-reviews-sticky-stage">
-            <div className="lumos-reviews-cards-grid">
+            <div
+              ref={mobileReviewsCarouselRef}
+              className="lumos-reviews-cards-grid"
+              onScroll={(e) => syncCarouselDot(e.currentTarget, SUITE_REVIEWS.length, setMobileReviewIdx)}
+              onTouchStart={() => { isReviewTouchingRef.current = true }}
+              onTouchEnd={() => { setTimeout(() => { isReviewTouchingRef.current = false }, 4500) }}
+            >
               {SUITE_REVIEWS.map((rev, idx) => {
                 const isLeft = idx % 2 === 1
                 const progress = Math.min(1, Math.max(0, reviewDepth * 1.15 - idx * 0.14))
@@ -1676,9 +1831,9 @@ export default function WebDevStore() {
                 return (
                   <article
                     key={rev.id}
-                    className={`lumos-review-card ${isLeft ? 'is-left' : 'is-right'}`}
+                    className={`lumos-review-card lumos-mob-reveal ${isLeft ? 'is-left' : 'is-right'}`}
                     style={{
-                      transform: typeof window !== 'undefined' && window.innerWidth >= 768
+                      transform: typeof window !== 'undefined' && window.innerWidth > 900
                         ? `translateX(${translateX}px) translateZ(${translateZ}px) rotate(${isLeft ? -1.5 : 1.5}deg)`
                         : undefined,
                       borderRadius: radiusMorph,
@@ -1718,6 +1873,18 @@ export default function WebDevStore() {
                   </article>
                 )
               })}
+            </div>
+
+            <div className="lumos-mobile-dots" role="tablist" aria-label="Customer review slides">
+              {SUITE_REVIEWS.map((rev, idx) => (
+                <button
+                  key={rev.id}
+                  type="button"
+                  aria-label={`View review ${idx + 1}`}
+                  className={`lumos-mobile-dot is-on-light ${mobileReviewIdx === idx ? 'active' : ''}`}
+                  onClick={() => scrollCarouselTo(mobileReviewsCarouselRef.current, idx, SUITE_REVIEWS.length, setMobileReviewIdx)}
+                />
+              ))}
             </div>
           </div>
         </div>
@@ -2046,9 +2213,12 @@ export default function WebDevStore() {
         </div>
       )}
 
-      {/* ── Persistent Sticky Bottom Buy Bar (Store Page Only via Body Portal) ── */}
+      {/* ── Persistent Sticky Bottom Buy Bar (Desktop always shown; Mobile slides up past Hero) ── */}
       {typeof document !== 'undefined' && createPortal(
-        <aside className="lumos-sticky-buy-bar" aria-label="Quick Purchase Bar">
+        <aside
+          className={`lumos-sticky-buy-bar ${showMobileSticky ? 'is-sticky-visible' : ''}`}
+          aria-label="Quick Purchase Bar"
+        >
           <div className="lumos-sticky-buy-left">
             <span className="lumos-sticky-title">All-in-One Suite - {displayPrice}</span>
             <span className="lumos-sticky-sub">One-time payment. Yours forever. • Instant Google Drive</span>
@@ -2058,7 +2228,8 @@ export default function WebDevStore() {
             className="lumos-sticky-buy-btn interactive"
             onClick={() => handleOpenCheckoutModal(PRODUCTS[0])}
           >
-            <span>BUY NOW - {displayPrice} →</span>
+            <span className="lumos-cta-desktop">BUY NOW - {displayPrice} →</span>
+            <span className="lumos-cta-mobile">BUY NOW</span>
           </button>
         </aside>,
         document.body
