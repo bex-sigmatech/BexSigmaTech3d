@@ -327,6 +327,334 @@
   margin-top: 14px;
 }
 
+/* Hide distracting global floating pills strictly while on /store ad view */
+body.lumos-store-ad-active .quicknav-dock,
+body.lumos-store-ad-active .live-voice-hud-wrap {
+  display: none !important;
+}
+
+/* Store Conversion Hero Grid & Dominant ₹199 System */
+.lumos-hero-ad-grid {
+  position: relative;
+  z-index: 6;
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  align-items: center;
+  gap: 36px;
+  margin: 18px 0;
+}
+
+.lumos-hero-offer-col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.lumos-hero-offer-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.lumos-urgency-chip {
+  display: inline-flex;
+  align-items: center;
+  background: #111111;
+  color: #FFFFFF;
+  font-size: 0.78rem;
+  font-weight: 850;
+  padding: 7px 14px;
+  border-radius: 999px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.lumos-urgency-chip.is-dark {
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+}
+
+.lumos-pink-price-badge {
+  display: inline-flex;
+  align-items: center;
+  background: #E6007A;
+  color: #FFFFFF;
+  font-family: 'Syne', 'Outfit', sans-serif;
+  font-size: clamp(0.84rem, 1.1vw, 0.98rem);
+  font-weight: 900;
+  padding: 8px 18px;
+  border-radius: 999px;
+  letter-spacing: 0.02em;
+  box-shadow: 0 6px 20px rgba(230, 0, 122, 0.35);
+}
+
+.lumos-pink-price-badge.is-compact {
+  font-size: 0.82rem;
+  padding: 6px 14px;
+}
+
+.lumos-hero-subhead {
+  font-size: clamp(1rem, 1.35vw, 1.24rem);
+  font-weight: 700;
+  color: #191A19;
+  margin: 14px 0 14px;
+  line-height: 1.45;
+  max-width: 660px;
+}
+
+.lumos-hero-strike-row,
+.lumos-buybox-strike-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 22px;
+}
+
+.lumos-buybox-strike-row {
+  justify-content: center;
+  margin-bottom: 30px;
+}
+
+.lumos-strike-old {
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: #777777;
+  text-decoration: line-through;
+}
+
+.lumos-strike-arrow {
+  font-size: 1.2rem;
+  font-weight: 800;
+  color: #E6007A;
+}
+
+.lumos-strike-new {
+  font-family: 'Syne', 'Outfit', sans-serif;
+  font-size: clamp(2rem, 3vw, 2.75rem);
+  font-weight: 950;
+  color: #E6007A;
+  line-height: 1;
+}
+
+.lumos-strike-note {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #191A19;
+  background: rgba(0, 0, 0, 0.07);
+  padding: 5px 12px;
+  border-radius: 999px;
+}
+
+.lumos-strike-note.is-dark {
+  background: rgba(255, 255, 255, 0.12);
+  color: #F2EFE9;
+}
+
+.lumos-hero-cta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 14px;
+  width: 100%;
+}
+
+.lumos-hero-buy-btn {
+  background: #E6007A;
+  color: #FFFFFF;
+  border: none;
+  font-family: 'Syne', 'Outfit', sans-serif;
+  font-size: clamp(1rem, 1.25vw, 1.22rem);
+  font-weight: 900;
+  padding: 18px 34px;
+  border-radius: 999px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  box-shadow: 0 12px 30px rgba(230, 0, 122, 0.42);
+  transition: transform 0.2s ease, background-color 0.2s ease;
+}
+
+.lumos-hero-buy-btn:hover {
+  background: #ff1a8c;
+  transform: translateY(-2px);
+}
+
+.lumos-hero-cart-btn {
+  background: #FFFFFF;
+  color: #111111;
+  border: 2px solid #111111;
+  font-family: 'Syne', 'Outfit', sans-serif;
+  font-size: 0.96rem;
+  font-weight: 850;
+  padding: 16px 26px;
+  border-radius: 999px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.lumos-hero-cart-btn:hover {
+  background: #111111;
+  color: #FFFFFF;
+}
+
+.lumos-hero-trust-line {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: #333333;
+  letter-spacing: 0.01em;
+}
+
+.lumos-centerpiece-compact {
+  margin: 0 !important;
+  min-height: 220px !important;
+}
+
+.lumos-moved-tagline {
+  font-size: clamp(0.96rem, 1.2vw, 1.12rem);
+  font-weight: 700;
+  color: #555555;
+  font-style: italic;
+  margin: 8px 0 16px;
+}
+
+.lumos-repeat-cta-strip {
+  margin-top: 38px;
+  padding: 18px 24px;
+  border: 1.5px solid #191A19;
+  border-radius: 18px;
+  background: #FFFFFF;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.lumos-repeat-cta-strip.is-dark {
+  background: rgba(255, 255, 255, 0.07);
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+.lumos-repeat-cta-left {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.lumos-repeat-urgency {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #444444;
+}
+
+.lumos-repeat-cta-strip.is-dark .lumos-repeat-urgency {
+  color: #e2e8f0;
+}
+
+.lumos-repeat-buy-btn {
+  background: #E6007A;
+  color: #FFFFFF;
+  border: none;
+  padding: 14px 24px;
+  border-radius: 999px;
+  font-family: 'Syne', 'Outfit', sans-serif;
+  font-size: 0.96rem;
+  font-weight: 900;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(230, 0, 122, 0.35);
+  transition: transform 0.2s ease, background-color 0.2s ease;
+}
+
+.lumos-repeat-buy-btn:hover {
+  background: #ff1a8c;
+  transform: translateY(-1px);
+}
+
+.lumos-architect-repeat-wrap,
+.lumos-reviews-repeat-wrap {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+.lumos-buybox-badges {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.lumos-sticky-buy-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 900;
+  box-sizing: border-box;
+  width: 100%;
+  background: #0c0c0c;
+  color: #FFFFFF;
+  border-top: 2px solid #E6007A;
+  padding: 12px clamp(16px, 4vw, 48px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.3);
+}
+
+.lumos-sticky-buy-left {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.lumos-sticky-title {
+  font-family: 'Syne', 'Outfit', sans-serif;
+  font-size: clamp(0.95rem, 1.3vw, 1.15rem);
+  font-weight: 900;
+  color: #FFFFFF;
+}
+
+.lumos-sticky-sub {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #A6F4E0;
+}
+
+.lumos-sticky-buy-btn {
+  background: #E6007A;
+  color: #FFFFFF;
+  border: none;
+  padding: 12px 24px;
+  border-radius: 999px;
+  font-family: 'Syne', 'Outfit', sans-serif;
+  font-size: 0.94rem;
+  font-weight: 900;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 6px 18px rgba(230, 0, 122, 0.45);
+  transition: transform 0.2s ease, background-color 0.2s ease;
+}
+
+.lumos-sticky-buy-btn:hover {
+  background: #ff1a8c;
+  transform: translateY(-1px);
+}
+
 /* Centerpiece Container: Logo + Drips + Watermark */
 .lumos-centerpiece-wrap {
   position: relative;
@@ -2210,7 +2538,7 @@
   width: 100%;
   background-color: #000000;
   color: #ffffff;
-  padding: 96px 48px 98px;
+  padding: 96px 48px 124px;
   z-index: 18;
   box-sizing: border-box;
   text-align: center;
@@ -2379,6 +2707,43 @@
     flex-direction: column;
     gap: 8px;
     margin-top: 10px;
+  }
+
+  .lumos-hero-ad-grid {
+    grid-template-columns: 1fr;
+    gap: 20px;
+    margin: 8px 0 12px;
+  }
+
+  .lumos-hero-buy-btn,
+  .lumos-hero-cart-btn,
+  .lumos-repeat-buy-btn {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .lumos-centerpiece-compact {
+    min-height: 140px !important;
+  }
+
+  .lumos-sticky-buy-bar {
+    padding: 9px 12px;
+    gap: 8px;
+  }
+
+  .lumos-sticky-title {
+    font-size: 0.7rem;
+    white-space: nowrap;
+  }
+
+  .lumos-sticky-sub {
+    display: none;
+  }
+
+  .lumos-sticky-buy-btn {
+    padding: 8px 12px;
+    font-size: 0.72rem;
+    flex-shrink: 0;
   }
 
   .lumos-hero-headline {
@@ -2605,7 +2970,7 @@
   }
 
   .lumos-footer-section {
-    padding: 70px 20px 45px;
+    padding: 70px 20px 110px;
   }
 
   .lumos-footer-meta-grid {

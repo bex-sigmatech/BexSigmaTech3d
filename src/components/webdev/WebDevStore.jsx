@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react'
+import { createPortal } from 'react-dom'
 import Lenis from 'lenis'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
@@ -251,8 +252,8 @@ export default function WebDevStore() {
     setTimeout(() => setIsPinkFlash(false), 300)
   }
 
-  // 0. Lumos Hot-Pink Intro Curtain State & Auto-Dismiss
-  const [isIntroActive, setIsIntroActive] = useState(true)
+  // Skip blocking curtain so ₹199 Hero is visible immediately (<1s) on /store open
+  const [isIntroActive, setIsIntroActive] = useState(false)
   const [isIntroTearing, setIsIntroTearing] = useState(false)
   const dismissIntro = () => {
     setIsIntroTearing(true)
@@ -261,15 +262,8 @@ export default function WebDevStore() {
       if (typeof ScrollTrigger !== 'undefined') {
         ScrollTrigger.refresh()
       }
-    }, 850)
+    }, 350)
   }
-
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      dismissIntro()
-    }, 2400)
-    return () => clearTimeout(timer)
-  }, [])
 
   // Draggable Sticker Cards State (Scroll 2 "Why We Are Loved" - all 7 cards from Lumos)
   const [activeCardKey, setActiveCardKey] = useState(null)
@@ -386,13 +380,17 @@ export default function WebDevStore() {
   const [toast, setToast] = useState(null)
   const showToast = (msg, type = 'error') => { setToast({ msg, type }); setTimeout(() => setToast(null), 4000) }
 
-  // Ensure page always starts at top on mount
+  // Ensure page always starts at top on mount & hide distracting global HUD pills strictly on /store
   useEffect(() => {
     if (typeof window !== 'undefined') {
       if ('scrollRestoration' in window.history) {
         window.history.scrollRestoration = 'manual'
       }
       window.scrollTo(0, 0)
+      document.body.classList.add('lumos-store-ad-active')
+      return () => {
+        document.body.classList.remove('lumos-store-ad-active')
+      }
     }
   }, [])
 
@@ -692,6 +690,30 @@ export default function WebDevStore() {
     )
   }
 
+  const displayPrice = currency === 'INR' ? '₹199' : '$2.49'
+  const strikePrice = currency === 'INR' ? '₹4,999' : '$59'
+
+  /** Render consistent ₹199 pink badge + repeat BUY bar at section boundaries. */
+  const renderSectionBuyRepeat = (isDarkSurface = false) => (
+    <div className={`lumos-repeat-cta-strip ${isDarkSurface ? 'is-dark' : ''}`}>
+      <div className="lumos-repeat-cta-left">
+        <span className="lumos-pink-price-badge is-compact">
+          {displayPrice} ONLY · One-time Payment
+        </span>
+        <span className="lumos-repeat-urgency">
+          One-time payment. Yours forever. • Instant Google Drive Access
+        </span>
+      </div>
+      <button
+        type="button"
+        className="lumos-repeat-buy-btn interactive"
+        onClick={() => handleOpenCheckoutModal(PRODUCTS[0])}
+      >
+        <span>Yes, I Want The Suite - {displayPrice} Only →</span>
+      </button>
+    </div>
+  )
+
   return (
     <div ref={containerRef} className="webdev-store-container lumos-store-experience" onPointerMove={handlePointerMove} onPointerUp={handlePointerUp}>
       {/* ── 0. Iconic Hot-Pink Intro Curtain & Marquee ── */}
@@ -789,114 +811,139 @@ export default function WebDevStore() {
           </div>
         </header>
 
-        {/* Hero Top Content Row */}
-        <div className="lumos-hero-content-row">
-          {/* Left: Huge bold black text */}
-          <h1 className="lumos-hero-headline">
-            We believe<br />
-            there's no bad Excel,<br />
-            there's bad templates.
-          </h1>
+        {/* Hero Ad Conversion Grid: ₹199 Offer & CTAs First + Compact BEX Visual */}
+        <div className="lumos-hero-ad-grid">
+          <div className="lumos-hero-offer-col">
+            <div className="lumos-hero-offer-badges">
+              <span className="lumos-urgency-chip">🔥 Launch Offer - Limited Time</span>
+              <span className="lumos-pink-price-badge">
+                {displayPrice} ONLY - One-time Payment - No Monthly Fee
+              </span>
+            </div>
 
-          {/* Right: Small text + Bracket Tag + Micro Note */}
-          <div className="lumos-hero-side-sub">
-            <span className="lumos-bracket-tag">[bex store]</span>
-            For every business.
-            <span className="lumos-hero-side-micro">
-              1 All-in-One Master Suite with 1,000+ ready templates for {currency === 'INR' ? '₹199' : '$2.49'}. Instant Google Drive & lifetime access.
-            </span>
-            <div className="lumos-hero-side-divider" />
+            <h1 className="lumos-hero-headline">
+              GET THE FULL SUITE - ONLY {displayPrice}
+            </h1>
+
+            <p className="lumos-hero-subhead">
+              1,000+ Excel + Google Sheets Templates | 5 Business Pillars | Lifetime Access
+            </p>
+
+            <div className="lumos-hero-strike-row">
+              <span className="lumos-strike-old">{strikePrice}</span>
+              <span className="lumos-strike-arrow">→</span>
+              <span className="lumos-strike-new">{displayPrice}</span>
+              <span className="lumos-strike-note">One-time payment. Yours forever.</span>
+            </div>
+
+            <div className="lumos-hero-cta-row">
+              <button
+                type="button"
+                className="lumos-hero-buy-btn interactive"
+                onClick={() => handleOpenCheckoutModal(PRODUCTS[0])}
+              >
+                <span>⚡ BUY ALL-IN-ONE SUITE - {displayPrice}</span>
+              </button>
+              <button
+                type="button"
+                className="lumos-hero-cart-btn interactive"
+                onClick={() => addToCart(PRODUCTS[0])}
+              >
+                <span>+ ADD TO CART</span>
+              </button>
+            </div>
+
+            <div className="lumos-hero-trust-line">
+              Instant Google Drive Delivery • Lifetime Access • Zero Upsells
+            </div>
           </div>
-        </div>
 
-        {/* Center: BEX Watermark BEHIND + Dripping Metallic Teal Logo */}
-        <div className="lumos-centerpiece-wrap">
-          {/* Text Behind Image: Huge light grey BEX watermark */}
-          <div className="lumos-bex-watermark" aria-hidden="true">
-            BEX
-          </div>
+          {/* Right: Compact BEX Watermark + Metallic Logo with Drips */}
+          <div className="lumos-centerpiece-wrap lumos-centerpiece-compact">
+            <div className="lumos-bex-watermark" aria-hidden="true">
+              BEX
+            </div>
 
-          {/* Foreground: Glossy metallic teal BEX SIGMA TECH logo with mouse parallax & melting drips */}
-          <div
-            className="lumos-logo-container"
-            style={{
-              transform: `perspective(1000px) rotateX(${logoTilt.x}deg) rotateY(${logoTilt.y}deg)`,
-            }}
-          >
-            <img
-              src="/bex_metallic_logo_clean.png"
-              alt="BEx SIGMA TECH"
-              className="lumos-metallic-logo"
-            />
-
-            {/* Viscous Teal Melting / Dripping SVG extending toward bottom barcode */}
-            <svg
-              className="lumos-drips-svg"
-              viewBox="0 0 700 115"
-              fill="none"
-              xmlns="http://www.w3.org/2000/svg"
+            <div
+              className="lumos-logo-container"
+              style={{
+                transform: `perspective(1000px) rotateX(${logoTilt.x}deg) rotateY(${logoTilt.y}deg)`,
+              }}
             >
-              <defs>
-                <linearGradient id="tealDripGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-                  <stop offset="0%" stopColor="#0d5c4b" />
-                  <stop offset="45%" stopColor="#138a72" />
-                  <stop offset="85%" stopColor="#34d399" />
-                  <stop offset="100%" stopColor="#064e3b" />
-                </linearGradient>
-                <filter id="dripGlow" x="-20%" y="-20%" width="140%" height="140%">
-                  <feGaussianBlur stdDeviation="3" result="blur" />
-                  <feComposite in="SourceGraphic" in2="blur" operator="over" />
-                </filter>
-              </defs>
+              <img
+                src="/bex_metallic_logo_clean.png"
+                alt="BEx SIGMA TECH"
+                className="lumos-metallic-logo"
+              />
 
-              <g className="lumos-drip-group-1">
-                <path
-                  className="lumos-drip-neck"
-                  d="M 142 0 Q 150 28 150 50 Q 150 28 158 0 Z"
-                  fill="url(#tealDripGrad)"
-                />
-                <circle
-                  className="lumos-drip-drop lumos-drip-drop-1"
-                  cx="150"
-                  cy="54"
-                  r="7.5"
-                  fill="url(#tealDripGrad)"
-                  filter="url(#dripGlow)"
-                />
-              </g>
+              <svg
+                className="lumos-drips-svg"
+                viewBox="0 0 700 115"
+                fill="none"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <defs>
+                  <linearGradient id="tealDripGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" stopColor="#0d5c4b" />
+                    <stop offset="45%" stopColor="#138a72" />
+                    <stop offset="85%" stopColor="#34d399" />
+                    <stop offset="100%" stopColor="#064e3b" />
+                  </linearGradient>
+                  <filter id="dripGlow" x="-20%" y="-20%" width="140%" height="140%">
+                    <feGaussianBlur stdDeviation="3" result="blur" />
+                    <feComposite in="SourceGraphic" in2="blur" operator="over" />
+                  </filter>
+                </defs>
 
-              <g className="lumos-drip-group-2">
-                <path
-                  className="lumos-drip-neck"
-                  d="M 336 0 Q 350 45 350 86 Q 350 45 364 0 Z"
-                  fill="url(#tealDripGrad)"
-                />
-                <circle
-                  className="lumos-drip-drop lumos-drip-drop-2"
-                  cx="350"
-                  cy="92"
-                  r="10"
-                  fill="url(#tealDripGrad)"
-                  filter="url(#dripGlow)"
-                />
-              </g>
+                <g className="lumos-drip-group-1">
+                  <path
+                    className="lumos-drip-neck"
+                    d="M 142 0 Q 150 28 150 50 Q 150 28 158 0 Z"
+                    fill="url(#tealDripGrad)"
+                  />
+                  <circle
+                    className="lumos-drip-drop lumos-drip-drop-1"
+                    cx="150"
+                    cy="54"
+                    r="7.5"
+                    fill="url(#tealDripGrad)"
+                    filter="url(#dripGlow)"
+                  />
+                </g>
 
-              <g className="lumos-drip-group-3">
-                <path
-                  className="lumos-drip-neck"
-                  d="M 514 0 Q 522 24 522 44 Q 522 24 530 0 Z"
-                  fill="url(#tealDripGrad)"
-                />
-                <circle
-                  className="lumos-drip-drop lumos-drip-drop-3"
-                  cx="522"
-                  cy="48"
-                  r="7"
-                  fill="url(#tealDripGrad)"
-                  filter="url(#dripGlow)"
-                />
-              </g>
-            </svg>
+                <g className="lumos-drip-group-2">
+                  <path
+                    className="lumos-drip-neck"
+                    d="M 336 0 Q 350 45 350 86 Q 350 45 364 0 Z"
+                    fill="url(#tealDripGrad)"
+                  />
+                  <circle
+                    className="lumos-drip-drop lumos-drip-drop-2"
+                    cx="350"
+                    cy="92"
+                    r="10"
+                    fill="url(#tealDripGrad)"
+                    filter="url(#dripGlow)"
+                  />
+                </g>
+
+                <g className="lumos-drip-group-3">
+                  <path
+                    className="lumos-drip-neck"
+                    d="M 514 0 Q 522 24 522 44 Q 522 24 530 0 Z"
+                    fill="url(#tealDripGrad)"
+                  />
+                  <circle
+                    className="lumos-drip-drop lumos-drip-drop-3"
+                    cx="522"
+                    cy="48"
+                    r="7"
+                    fill="url(#tealDripGrad)"
+                    filter="url(#dripGlow)"
+                  />
+                </g>
+              </svg>
+            </div>
           </div>
         </div>
 
@@ -961,6 +1008,10 @@ export default function WebDevStore() {
             <span className="lumos-scramble-tag">[ Nothing tells us better than the numbers achieved ]</span>
           </div>
 
+          <p className="lumos-moved-tagline">
+            We believe there&apos;s no bad Excel, there&apos;s bad templates.
+          </p>
+
           <h2 className="lumos-torn-headline lumos-cube-wrap">
             <span className="lumos-cube-line">
               <span className="lumos-ghost-word">We</span> offer
@@ -1020,6 +1071,8 @@ export default function WebDevStore() {
               <span className="lumos-stat-bracket">[1,000+ sheets lifetime]</span>
             </div>
           </div>
+
+          {renderSectionBuyRepeat(false)}
         </div>
       </section>
 
@@ -1242,7 +1295,7 @@ export default function WebDevStore() {
               className="lumos-ticker-btn interactive"
               onClick={() => handleOpenCheckoutModal(PRODUCTS[0])}
             >
-              Yes, I want the Suite! +
+              Yes, I Want The Suite - {displayPrice} Only →
             </button>
             <div className="lumos-ticker-track">
               <div className="lumos-ticker-content">
@@ -1391,12 +1444,14 @@ export default function WebDevStore() {
                   className="lumos-callout-pink-btn interactive"
                   onClick={() => handleOpenCheckoutModal(PRODUCTS[0])}
                 >
-                  <span>Buy All-in-One<br />Suite · {currency === 'INR' ? '₹199' : '$2.49'}</span>
+                  <span>Yes, I Want The Suite - {displayPrice} Only →</span>
                   <span className="lumos-callout-plus">+</span>
                 </button>
               </div>
             </div>
           </div>
+
+          {renderSectionBuyRepeat(false)}
         </div>
 
         {/* Torn White-to-Black Paper Edge Peeling Down into Expert Section (Video Frame 7) */}
@@ -1568,17 +1623,20 @@ export default function WebDevStore() {
               )
             })()}
 
-            {/* Centered Hot-Pink CTA Below Dual Cubes (Matching Lumos Screen Recording Frames 4 & 5!) */}
+            {/* Centered Hot-Pink CTA Below Dual Cubes */}
             <div className="lumos-cube-bottom-cta-wrap">
               <button
                 className="lumos-cube-pink-cta interactive"
                 onClick={() => handleOpenCheckoutModal(PRODUCTS[0])}
               >
-                <span>Get All-in-One<br />Suite · {currency === 'INR' ? '₹199' : '$2.49'}!</span>
+                <span>Yes, I Want The Suite - {displayPrice} Only →</span>
                 <span className="lumos-cta-plus">+</span>
               </button>
             </div>
           </div>
+        </div>
+        <div className="lumos-architect-repeat-wrap">
+          {renderSectionBuyRepeat(true)}
         </div>
       </section>
 
@@ -1663,6 +1721,10 @@ export default function WebDevStore() {
             </div>
           </div>
         </div>
+
+        <div className="lumos-reviews-repeat-wrap">
+          {renderSectionBuyRepeat(false)}
+        </div>
       </section>
 
       {/* ══════════════════════════════════════════════════════════════════════════
@@ -1670,38 +1732,42 @@ export default function WebDevStore() {
          ══════════════════════════════════════════════════════════════════════════ */}
       <section className="lumos-buybox-section">
         <div className="lumos-buybox-card">
-          <span className="lumos-buybox-pill">⚡ 1 All-in-One Suite · Zero Upsells</span>
+          <div className="lumos-buybox-badges">
+            <span className="lumos-urgency-chip is-dark">🔥 Launch Offer - Limited Time</span>
+            <span className="lumos-pink-price-badge">
+              {displayPrice} ONLY - One-time Payment - No Monthly Fee
+            </span>
+          </div>
+
           <h2 className="lumos-buybox-heading">
-            GET THE SUITE — {currency === 'INR' ? 'Rs 199' : '$2.49'}
+            GET THE FULL SUITE — {displayPrice} ONLY
           </h2>
+
+          <div className="lumos-buybox-strike-row">
+            <span className="lumos-strike-old">{strikePrice}</span>
+            <span className="lumos-strike-arrow">→</span>
+            <span className="lumos-strike-new">{displayPrice}</span>
+            <span className="lumos-strike-note is-dark">One-time payment. Yours forever.</span>
+          </div>
 
           <div className="lumos-buybox-actions">
             <button
               className="lumos-action-btn-primary interactive"
               onClick={() => handleOpenCheckoutModal(PRODUCTS[0])}
             >
-              <span>⚡ Buy All-in-One Now</span>
+              <span>⚡ BUY ALL-IN-ONE SUITE - {displayPrice}</span>
             </button>
 
             <button
               className="lumos-action-btn-cart interactive"
               onClick={() => addToCart(PRODUCTS[0])}
             >
-              <span>+ Add Suite to Cart</span>
+              <span>+ ADD TO CART</span>
             </button>
-
-            <a
-              href="https://wa.me/919361657929?text=Hi%20Hariharan,%20I%20have%20a%20query%20about%20the%20aIn%20Excel%20Master%20Suite."
-              target="_blank"
-              rel="noreferrer"
-              className="lumos-action-btn-wa interactive"
-            >
-              <span>💬 WhatsApp</span>
-            </a>
           </div>
 
           <div className="lumos-buybox-guarantee">
-            1,000+ Templates • 5 Automated Business Pillars • Instant Google Drive • Lifetime Access
+            Instant Google Drive Delivery • Lifetime Access • Zero Upsells
           </div>
         </div>
       </section>
@@ -1978,6 +2044,24 @@ export default function WebDevStore() {
           <span>{toast.type === 'error' ? '⚠️' : '✅'}</span>
           <span>{toast.msg}</span>
         </div>
+      )}
+
+      {/* ── Persistent Sticky Bottom Buy Bar (Store Page Only via Body Portal) ── */}
+      {typeof document !== 'undefined' && createPortal(
+        <aside className="lumos-sticky-buy-bar" aria-label="Quick Purchase Bar">
+          <div className="lumos-sticky-buy-left">
+            <span className="lumos-sticky-title">All-in-One Suite - {displayPrice}</span>
+            <span className="lumos-sticky-sub">One-time payment. Yours forever. • Instant Google Drive</span>
+          </div>
+          <button
+            type="button"
+            className="lumos-sticky-buy-btn interactive"
+            onClick={() => handleOpenCheckoutModal(PRODUCTS[0])}
+          >
+            <span>BUY NOW - {displayPrice} →</span>
+          </button>
+        </aside>,
+        document.body
       )}
     </div>
   )
