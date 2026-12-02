@@ -321,29 +321,91 @@ export default function WebDevStore() {
   const [activePreviewProd, setActivePreviewProd] = useState(SUITE_PILLARS[0])
   const [expandedPillarId, setExpandedPillarId] = useState(null)
 
-  // Mobile-Only App States (Desktop >900px untouched)
-  const [showMobileSticky, setShowMobileSticky] = useState(false)
-  const [mobilePillarIdx, setMobilePillarIdx] = useState(0)
-  const [mobileReviewIdx, setMobileReviewIdx] = useState(0)
-  const mobilePillarCarouselRef = useRef(null)
-  const mobileReviewsCarouselRef = useRef(null)
-  const isReviewTouchingRef = useRef(false)
+  // Mobile App 4-Screen Navigation & Interactive Widgets (@media max-width: 768px only)
+  const [mobScreen, setMobScreen] = useState(0) // 0: Home, 1: Templates, 2: Reviews, 3: Buy
+  const [deckOrder, setDeckOrder] = useState(() => SUITE_PILLARS.map((_, i) => i))
+  const [deckDrag, setDeckDrag] = useState({ active: false, startX: 0, dx: 0 })
+  const [deckFlingDir, setDeckFlingDir] = useState(0) // -1 left, 1 right, 0 idle
+  const [deckFlipped, setDeckFlipped] = useState(false)
+  const [mobRevIdx, setMobRevIdx] = useState(0)
+  const [offerSecs, setOfferSecs] = useState(4 * 3600 + 59 * 60 + 32)
+  const [mobBottomSheetOpen, setMobBottomSheetOpen] = useState(false)
+  const [mobPayMethod, setMobPayMethod] = useState('upi')
+  const isMobRevPausedRef = useRef(false)
+  const shellSwipeRef = useRef({ x: 0, y: 0, skip: false })
+  const deckPointerRef = useRef({ active: false, startX: 0 })
 
-  /** Compute nearest horizontal carousel slide index from scrollLeft. */
-  const syncCarouselDot = (el, count, setter) => {
-    if (!el || count <= 1) return
-    const maxScroll = el.scrollWidth - el.clientWidth
-    if (maxScroll <= 0) return
-    const ratio = el.scrollLeft / maxScroll
-    setter(Math.max(0, Math.min(count - 1, Math.round(ratio * (count - 1)))))
+  const formatOfferTimer = (totalSec) => {
+    const s = Math.max(0, totalSec)
+    const hh = String(Math.floor(s / 3600)).padStart(2, '0')
+    const mm = String(Math.floor((s % 3600) / 60)).padStart(2, '0')
+    const ss = String(s % 60).padStart(2, '0')
+    return `${hh}:${mm}:${ss}`
   }
 
-  /** Smooth-scroll horizontal mobile carousel to a chosen dot index. */
-  const scrollCarouselTo = (el, idx, count, setter) => {
-    if (!el || count <= 1) return
-    const maxScroll = el.scrollWidth - el.clientWidth
-    el.scrollTo({ left: (maxScroll * idx) / (count - 1), behavior: 'smooth' })
-    setter(idx)
+  const cycleDeckTopCard = (dir) => {
+    if (deckFlingDir !== 0) return
+    deckPointerRef.current = { active: false, startX: 0 }
+    setDeckFlingDir(dir)
+    cinemaAudio.playScrollTransition?.()
+    setTimeout(() => {
+      setDeckOrder((prev) => [...prev.slice(1), prev[0]])
+      setDeckFlipped(false)
+      setDeckFlingDir(0)
+      setDeckDrag({ active: false, startX: 0, dx: 0 })
+    }, 320)
+  }
+
+  const handleDeckPointerDown = (e) => {
+    e.stopPropagation()
+    deckPointerRef.current = { active: true, startX: e.clientX }
+    setDeckDrag({ active: true, startX: e.clientX, dx: 0 })
+    e.currentTarget.setPointerCapture?.(e.pointerId)
+  }
+
+  const handleDeckPointerMove = (e) => {
+    if (!deckPointerRef.current.active) return
+    e.stopPropagation()
+    setDeckDrag({ active: true, startX: deckPointerRef.current.startX, dx: e.clientX - deckPointerRef.current.startX })
+  }
+
+  const handleDeckPointerUp = (e) => {
+    if (!deckPointerRef.current.active) return
+    e.stopPropagation()
+    const dx = e.clientX - deckPointerRef.current.startX
+    deckPointerRef.current = { active: false, startX: 0 }
+    if (Math.abs(dx) < 8) {
+      setDeckDrag({ active: false, startX: 0, dx: 0 })
+      setDeckFlipped((prev) => !prev)
+    } else if (Math.abs(dx) > 68) {
+      cycleDeckTopCard(dx > 0 ? 1 : -1)
+    } else {
+      setDeckDrag({ active: false, startX: 0, dx: 0 })
+    }
+  }
+
+  const handleShellTouchStart = (e) => {
+    const t = e.touches?.[0]
+    if (!t) return
+    const target = e.target
+    const insideInteractiveWidget = Boolean(
+      target.closest?.('.lumos-deck-card--top') ||
+      target.closest?.('.lumos-mob-cube-stage')
+    )
+    shellSwipeRef.current = { x: t.clientX, y: t.clientY, skip: insideInteractiveWidget }
+  }
+
+  const handleShellTouchEnd = (e) => {
+    const { x, y, skip } = shellSwipeRef.current
+    if (skip) return
+    const t = e.changedTouches?.[0]
+    if (!t) return
+    const dx = t.clientX - x
+    const dy = t.clientY - y
+    if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.15) {
+      if (dx < 0 && mobScreen < 3) setMobScreen((s) => Math.min(3, s + 1))
+      if (dx > 0 && mobScreen > 0) setMobScreen((s) => Math.max(0, s - 1))
+    }
   }
 
   // Lumos Line Tilt Effect on Product Rows (initTilt)
@@ -405,69 +467,21 @@ export default function WebDevStore() {
   const [toast, setToast] = useState(null)
   const showToast = (msg, type = 'error') => { setToast({ msg, type }); setTimeout(() => setToast(null), 4000) }
 
-  // Mobile-only sticky scroll detection, 3s Reviews auto-slide, and Fade+Slide-Up scroll reveals
+  // Mobile 3s Reviews 3D auto-slide + live offer countdown timer
   useEffect(() => {
     if (typeof window === 'undefined') return
-    const sc = containerRef.current
-
-    const revealNodes = () =>
-      document.querySelectorAll(
-        '.lumos-mob-reveal, .lumos-stat-item, .lumos-drag-card, .lumos-3d-cube, .lumos-buybox-card'
-      )
-
-    const revealVisibleMobileCards = () => {
-      const vh = window.innerHeight || 844
-      revealNodes().forEach((node) => {
-        const r = node.getBoundingClientRect()
-        if (r.top < vh * 0.96 && r.bottom > 0) {
-          node.classList.add('lumos-mob-visible')
-        }
-      })
-    }
-
-    const handleStickyScroll = () => {
-      const y = sc ? sc.scrollTop : window.scrollY
-      setShowMobileSticky(y > 180)
-      revealVisibleMobileCards()
-    }
-    sc?.addEventListener('scroll', handleStickyScroll, { passive: true })
-
-    const reviewAutoTimer = setInterval(() => {
-      if (window.innerWidth > 900 || isReviewTouchingRef.current) return
-      setMobileReviewIdx((prev) => {
-        const next = (prev + 1) % SUITE_REVIEWS.length
-        const el = mobileReviewsCarouselRef.current
-        if (el) {
-          const maxScroll = el.scrollWidth - el.clientWidth
-          if (maxScroll > 0) {
-            el.scrollTo({ left: (maxScroll * next) / (SUITE_REVIEWS.length - 1), behavior: 'smooth' })
-          }
-        }
-        return next
-      })
+    const reviewTimer = setInterval(() => {
+      if (window.innerWidth > 768 || isMobRevPausedRef.current) return
+      setMobRevIdx((prev) => (prev + 1) % SUITE_REVIEWS.length)
     }, 3000)
 
-    let mobObs = null
-    if ('IntersectionObserver' in window) {
-      mobObs = new IntersectionObserver(
-        (entries) => {
-          entries.forEach((entry) => {
-            if (entry.isIntersecting) {
-              entry.target.classList.add('lumos-mob-visible')
-              mobObs.unobserve(entry.target)
-            }
-          })
-        },
-        { root: sc || null, threshold: 0.02 }
-      )
-      revealNodes().forEach((node) => mobObs.observe(node))
-    }
-    revealVisibleMobileCards()
+    const offerTimer = setInterval(() => {
+      setOfferSecs((prev) => (prev > 0 ? prev - 1 : 4 * 3600 + 59 * 60 + 32))
+    }, 1000)
 
     return () => {
-      sc?.removeEventListener('scroll', handleStickyScroll)
-      clearInterval(reviewAutoTimer)
-      mobObs?.disconnect()
+      clearInterval(reviewTimer)
+      clearInterval(offerTimer)
     }
   }, [])
 
@@ -487,7 +501,7 @@ export default function WebDevStore() {
 
   // ── Lumos Animations: GSAP + Lenis + Cube Text + Digit Roll + 3D Review Zoom + Box Rounding ──
   useEffect(() => {
-    if (typeof window === 'undefined') return
+    if (typeof window === 'undefined' || window.innerWidth <= 768) return
 
     const scrollContainer = containerRef.current
     if (scrollContainer) {
@@ -753,6 +767,7 @@ export default function WebDevStore() {
     }
 
     setIsCustomerModalOpen(false)
+    setMobBottomSheetOpen(false)
     setIsPaying(true)
 
     initiateCashfreePayment(
@@ -933,8 +948,7 @@ export default function WebDevStore() {
                 className="lumos-hero-buy-btn interactive"
                 onClick={() => handleOpenCheckoutModal(PRODUCTS[0])}
               >
-                <span className="lumos-cta-desktop">⚡ BUY ALL-IN-ONE SUITE - {displayPrice}</span>
-                <span className="lumos-cta-mobile">⚡ BUY NOW - {displayPrice} →</span>
+                <span>⚡ BUY ALL-IN-ONE SUITE - {displayPrice}</span>
               </button>
               <button
                 type="button"
@@ -950,20 +964,8 @@ export default function WebDevStore() {
             </div>
           </div>
 
-          {/* Right: Compact BEX Watermark + Metallic Logo with Drips (+ Mobile Floating Overlay Cards) */}
+          {/* Right: Compact BEX Watermark + Metallic Logo with Drips */}
           <div className="lumos-centerpiece-wrap lumos-centerpiece-compact">
-            {/* Mobile-only floating cards overlapping the hero logo stage */}
-            <div className="lumos-hero-float-cards" aria-hidden="true">
-              <div className="lumos-float-app-card is-left">
-                <span className="lumos-float-tag">⚡ 1000+ Templates</span>
-                <span className="lumos-float-sub">Sales · Finance · HR · CRM</span>
-              </div>
-              <div className="lumos-float-app-card is-right">
-                <span className="lumos-float-tag">🔒 Lifetime Access</span>
-                <span className="lumos-float-sub">One-time {displayPrice} · Drive</span>
-              </div>
-            </div>
-
             <div className="lumos-bex-watermark" aria-hidden="true">
               BEX
             </div>
@@ -1434,51 +1436,6 @@ export default function WebDevStore() {
             </div>
           </div>
 
-          {/* Mobile-Only Horizontal Swipe Carousel for 5 Pillars (Black Cards + Gold Borders + Gold ₹199) */}
-          <div className="lumos-mobile-pillars-carousel-wrap">
-            <div
-              ref={mobilePillarCarouselRef}
-              className="lumos-mobile-pillars-carousel"
-              onScroll={(e) => syncCarouselDot(e.currentTarget, SUITE_PILLARS.length, setMobilePillarIdx)}
-            >
-              {SUITE_PILLARS.map((pillar) => (
-                <article key={pillar.id} className="lumos-mobile-pillar-card lumos-mob-reveal">
-                  <div className="lumos-mpcard-top">
-                    <span className="lumos-mpcard-idx">PILLAR {pillar.index}</span>
-                    <span className="lumos-mpcard-price-tag">{displayPrice} ONLY</span>
-                  </div>
-                  <img src={pillar.image} alt={pillar.name} className="lumos-mpcard-img" loading="lazy" />
-                  <h3 className="lumos-mpcard-title">{pillar.name}</h3>
-                  <p className="lumos-mpcard-sub">{pillar.tagline}</p>
-                  <div className="lumos-mpcard-chips">
-                    {pillar.highlights.map((h) => (
-                      <span key={h} className="lumos-mpcard-chip">✓ {h}</span>
-                    ))}
-                  </div>
-                  <button
-                    type="button"
-                    className="lumos-mpcard-buy-btn interactive"
-                    onClick={() => handleOpenCheckoutModal(PRODUCTS[0])}
-                  >
-                    <span>BUY SUITE - {displayPrice} →</span>
-                  </button>
-                </article>
-              ))}
-            </div>
-
-            <div className="lumos-mobile-dots" role="tablist" aria-label="Suite pillars slides">
-              {SUITE_PILLARS.map((pillar, idx) => (
-                <button
-                  key={pillar.id}
-                  type="button"
-                  aria-label={`View pillar ${idx + 1}`}
-                  className={`lumos-mobile-dot ${mobilePillarIdx === idx ? 'active' : ''}`}
-                  onClick={() => scrollCarouselTo(mobilePillarCarouselRef.current, idx, SUITE_PILLARS.length, setMobilePillarIdx)}
-                />
-              ))}
-            </div>
-          </div>
-
           <div className="lumos-products-split-layout">
             {/* Left Sticky Preview Box (Matching Lumos Video Frame 6: TEXT BEHIND IMAGE + BOX ROUNDING!) */}
             <div className="lumos-product-preview-pane">
@@ -1814,13 +1771,7 @@ export default function WebDevStore() {
         {/* Sticky 3D Perspective Zoom Stage (Matching Video Frame 9) */}
         <div className="lumos-reviews-relative-block">
           <div className="lumos-reviews-sticky-stage">
-            <div
-              ref={mobileReviewsCarouselRef}
-              className="lumos-reviews-cards-grid"
-              onScroll={(e) => syncCarouselDot(e.currentTarget, SUITE_REVIEWS.length, setMobileReviewIdx)}
-              onTouchStart={() => { isReviewTouchingRef.current = true }}
-              onTouchEnd={() => { setTimeout(() => { isReviewTouchingRef.current = false }, 4500) }}
-            >
+            <div className="lumos-reviews-cards-grid">
               {SUITE_REVIEWS.map((rev, idx) => {
                 const isLeft = idx % 2 === 1
                 const progress = Math.min(1, Math.max(0, reviewDepth * 1.15 - idx * 0.14))
@@ -1831,9 +1782,9 @@ export default function WebDevStore() {
                 return (
                   <article
                     key={rev.id}
-                    className={`lumos-review-card lumos-mob-reveal ${isLeft ? 'is-left' : 'is-right'}`}
+                    className={`lumos-review-card ${isLeft ? 'is-left' : 'is-right'}`}
                     style={{
-                      transform: typeof window !== 'undefined' && window.innerWidth > 900
+                      transform: typeof window !== 'undefined' && window.innerWidth >= 768
                         ? `translateX(${translateX}px) translateZ(${translateZ}px) rotate(${isLeft ? -1.5 : 1.5}deg)`
                         : undefined,
                       borderRadius: radiusMorph,
@@ -1873,18 +1824,6 @@ export default function WebDevStore() {
                   </article>
                 )
               })}
-            </div>
-
-            <div className="lumos-mobile-dots" role="tablist" aria-label="Customer review slides">
-              {SUITE_REVIEWS.map((rev, idx) => (
-                <button
-                  key={rev.id}
-                  type="button"
-                  aria-label={`View review ${idx + 1}`}
-                  className={`lumos-mobile-dot is-on-light ${mobileReviewIdx === idx ? 'active' : ''}`}
-                  onClick={() => scrollCarouselTo(mobileReviewsCarouselRef.current, idx, SUITE_REVIEWS.length, setMobileReviewIdx)}
-                />
-              ))}
             </div>
           </div>
         </div>
@@ -2213,12 +2152,405 @@ export default function WebDevStore() {
         </div>
       )}
 
-      {/* ── Persistent Sticky Bottom Buy Bar (Desktop always shown; Mobile slides up past Hero) ── */}
+      {/* ══════════════════════════════════════════════════════════════════════════
+         MOBILE-ONLY 4-SCREEN APP SHELL (@media max-width: 768px ONLY · NO VERTICAL SCROLL)
+         Desktop (>768px) keeps CSS display:none on .lumos-mobile-app-shell.
+         ══════════════════════════════════════════════════════════════════════════ */}
+      <div
+        className="lumos-mobile-app-shell"
+        onTouchStart={handleShellTouchStart}
+        onTouchEnd={handleShellTouchEnd}
+      >
+        {/* Minimal Mobile App Top Bar */}
+        <header className="lumos-mob-topbar">
+          <div className="lumos-mob-brand">
+            <img src="/bex_metallic_logo_clean.png" alt="BEX" className="lumos-mob-mini-logo" />
+            <span>BEX STORE</span>
+          </div>
+          <div className="lumos-mob-top-right">
+            <button
+              type="button"
+              className="lumos-mob-top-price"
+              onClick={() => setMobBottomSheetOpen(true)}
+            >
+              ₹199
+            </button>
+            <button
+              type="button"
+              className="lumos-mob-close-btn"
+              onClick={exitWebDevStore}
+              aria-label="Exit Store"
+            >
+              ✕
+            </button>
+          </div>
+        </header>
+
+        {/* Horizontal 4-Screen Slider Viewport */}
+        <div className="lumos-mob-viewport">
+          <div
+            className="lumos-mob-track"
+            style={{ transform: `translate3d(-${mobScreen * 25}%, 0, 0)` }}
+          >
+            {/* ── SCREEN 1: HOME (Full Screen #000, Floating Cards, Pulsing Badge) ── */}
+            <section className={`lumos-mob-screen is-screen-home ${mobScreen === 0 ? 'is-active' : ''}`}>
+              <div className="lumos-mob-home-hero">
+                <div className="lumos-mob-float-layer">
+                  <div className="lumos-mob-glass-card is-float-a">
+                    <span className="lumos-mob-glass-title">1000+ Templates</span>
+                    <span className="lumos-mob-glass-sub">Sales · Finance · HR</span>
+                  </div>
+                  <img
+                    src="/bex_metallic_logo_clean.png"
+                    alt="BEx Sigma Tech"
+                    className="lumos-mob-center-logo"
+                  />
+                  <div className="lumos-mob-glass-card is-float-b">
+                    <span className="lumos-mob-glass-title">Lifetime Access</span>
+                    <span className="lumos-mob-glass-sub">Instant Google Drive</span>
+                  </div>
+                </div>
+
+                <h1 className="lumos-mob-home-headline">GET THE FULL SUITE</h1>
+
+                <button
+                  type="button"
+                  className="lumos-mob-gold-pill-badge"
+                  onClick={() => setMobBottomSheetOpen(true)}
+                >
+                  <span>ONLY ₹199</span>
+                </button>
+
+                <button
+                  type="button"
+                  className="lumos-mob-gold-cta-btn"
+                  onClick={() => setMobBottomSheetOpen(true)}
+                >
+                  <span>⚡ BUY NOW - ₹199</span>
+                </button>
+
+                <p className="lumos-mob-home-sub">
+                  5 Business Pillars • Excel + Google Sheets • Zero Monthly Fee
+                </p>
+
+                <button
+                  type="button"
+                  className="lumos-mob-swipe-hint"
+                  onClick={() => setMobScreen(1)}
+                >
+                  <span>Swipe</span>
+                  <span className="lumos-mob-swipe-arrow">→</span>
+                </button>
+              </div>
+            </section>
+
+            {/* ── SCREEN 2: TEMPLATES (What's Inside? — Tinder Stack Card Deck + Tap Flip) ── */}
+            <section className={`lumos-mob-screen is-screen-deck ${mobScreen === 1 ? 'is-active' : ''}`}>
+              <div className="lumos-mob-sec-header">
+                <h2 className="lumos-mob-sec-title">What&apos;s Inside?</h2>
+                <span className="lumos-mob-counter-pill">
+                  0{(deckOrder[0] || 0) + 1} / 0{SUITE_PILLARS.length}
+                </span>
+              </div>
+
+              <div className="lumos-deck-stage">
+                {deckOrder.slice(0, 3).map((pillarIdx, stackPos) => {
+                  const pillar = SUITE_PILLARS[pillarIdx]
+                  const isTop = stackPos === 0
+                  const baseY = stackPos * 12
+                  const baseScale = 1 - stackPos * 0.05
+                  const dragTransform = isTop
+                    ? deckFlingDir !== 0
+                      ? `translate3d(${deckFlingDir * 420}px, -24px, 0) rotate(${deckFlingDir * 22}deg) scale(0.92)`
+                      : `translate3d(${deckDrag.dx}px, ${Math.abs(deckDrag.dx) * -0.04}px, 0) rotate(${deckDrag.dx * 0.06}deg)`
+                    : `translate3d(0, ${baseY}px, 0) scale(${baseScale})`
+
+                  return (
+                    <div
+                      key={pillar.id}
+                      className={`lumos-deck-card ${isTop ? 'lumos-deck-card--top' : 'lumos-deck-card--behind'} ${isTop && deckFlipped ? 'is-flipped' : ''}`}
+                      style={{
+                        zIndex: 10 - stackPos,
+                        transform: dragTransform,
+                        transition: isTop && deckDrag.active ? 'none' : 'transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.36s ease',
+                        opacity: stackPos === 2 ? 0.55 : stackPos === 1 ? 0.8 : 1,
+                      }}
+                      onPointerDown={isTop ? handleDeckPointerDown : undefined}
+                      onPointerMove={isTop ? handleDeckPointerMove : undefined}
+                      onPointerUp={isTop ? handleDeckPointerUp : undefined}
+                      onPointerCancel={isTop ? () => setDeckDrag({ active: false, startX: 0, dx: 0 }) : undefined}
+                    >
+                      <div className={`lumos-deck-flipper ${isTop && deckFlipped ? 'is-flipped' : ''}`}>
+                        {/* Front of Deck Card */}
+                        <div className="lumos-deck-face is-front">
+                          <div className="lumos-deck-card-toprow">
+                            <span className="lumos-deck-idx">PILLAR {pillar.index}</span>
+                            <span className="lumos-deck-price-tag">₹199</span>
+                          </div>
+                          <img src={pillar.image} alt={pillar.name} className="lumos-deck-thumb" draggable={false} />
+                          <h3 className="lumos-deck-name">{pillar.name}</h3>
+                          <p className="lumos-deck-tagline">{pillar.tagline}</p>
+                          <div className="lumos-deck-tap-cue">Tap card to flip for details ↻</div>
+                        </div>
+
+                        {/* Back of Deck Card (Shown on Tap Flip) */}
+                        <div className="lumos-deck-face is-back">
+                          <div className="lumos-deck-card-toprow">
+                            <span className="lumos-deck-idx">{pillar.watermark} INCLUDED</span>
+                            <span className="lumos-deck-price-tag">₹199</span>
+                          </div>
+                          <h3 className="lumos-deck-name">{pillar.name}</h3>
+                          <div className="lumos-deck-highlights">
+                            {pillar.highlights.map((hl) => (
+                              <div key={hl} className="lumos-deck-hl-row">✓ {hl}</div>
+                            ))}
+                          </div>
+                          <p className="lumos-deck-outcome">{pillar.outcome}</p>
+                          <button
+                            type="button"
+                            className="lumos-mob-gold-cta-btn is-sm"
+                            onPointerDown={(e) => e.stopPropagation()}
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              setMobBottomSheetOpen(true)
+                            }}
+                          >
+                            ⚡ GET SUITE — ₹199
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+
+              <div className="lumos-mob-deck-footer">
+                <div className="lumos-mob-dots-row">
+                  {SUITE_PILLARS.map((p, idx) => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      aria-label={`Card ${idx + 1}`}
+                      className={`lumos-mob-dot ${deckOrder[0] === idx ? 'is-active' : ''}`}
+                      onClick={() => {
+                        setDeckFlipped(false)
+                        setDeckOrder([
+                          ...SUITE_PILLARS.map((_, i) => i).slice(idx),
+                          ...SUITE_PILLARS.map((_, i) => i).slice(0, idx),
+                        ])
+                      }}
+                    />
+                  ))}
+                </div>
+                <span className="lumos-mob-explore-txt">Swipe to explore</span>
+              </div>
+            </section>
+
+            {/* ── SCREEN 3: REVIEWS (Loved by 2,300+ Buyers — 3D Cube Auto-Slide 3s + Swipe) ── */}
+            <section className={`lumos-mob-screen is-screen-reviews ${mobScreen === 2 ? 'is-active' : ''}`}>
+              <div className="lumos-mob-sec-header">
+                <h2 className="lumos-mob-sec-title">Loved by 2,300+ Buyers</h2>
+                <span className="lumos-mob-counter-pill">4.9 ★</span>
+              </div>
+
+              <div
+                className="lumos-mob-cube-stage"
+                onTouchStart={(e) => {
+                  isMobRevPausedRef.current = true
+                  shellSwipeRef.current = { x: e.touches[0].clientX, y: e.touches[0].clientY, skip: true }
+                }}
+                onTouchEnd={(e) => {
+                  const endX = e.changedTouches[0].clientX
+                  const dx = endX - shellSwipeRef.current.x
+                  if (Math.abs(dx) > 36) {
+                    setMobRevIdx((prev) =>
+                      dx < 0
+                        ? (prev + 1) % SUITE_REVIEWS.length
+                        : (prev - 1 + SUITE_REVIEWS.length) % SUITE_REVIEWS.length
+                    )
+                  }
+                  setTimeout(() => { isMobRevPausedRef.current = false }, 4000)
+                }}
+              >
+                {(() => {
+                  const rev = SUITE_REVIEWS[mobRevIdx]
+                  return (
+                    <article key={rev.id} className="lumos-mob-cube-card">
+                      <div className="lumos-mob-rev-toprow">
+                        <span className="lumos-mob-rev-stars" aria-label="5 stars">★★★★★</span>
+                        <span className="lumos-mob-verified-badge">✓ Verified Buyer</span>
+                      </div>
+
+                      <h3 className="lumos-mob-rev-quote">“{rev.quote}”</h3>
+                      <p className="lumos-mob-rev-body">{rev.body}</p>
+
+                      <div className="lumos-mob-rev-footer">
+                        <img src={rev.image} alt={rev.author} className="lumos-mob-rev-avatar" />
+                        <div>
+                          <div className="lumos-mob-rev-name">{rev.author}</div>
+                          <div className="lumos-mob-rev-role">{rev.role}</div>
+                        </div>
+                      </div>
+                    </article>
+                  )
+                })()}
+              </div>
+
+              <div className="lumos-mob-deck-footer">
+                <div className="lumos-mob-dots-row">
+                  {SUITE_REVIEWS.map((r, idx) => (
+                    <button
+                      key={r.id}
+                      type="button"
+                      aria-label={`Review ${idx + 1}`}
+                      className={`lumos-mob-dot ${mobRevIdx === idx ? 'is-active' : ''}`}
+                      onClick={() => {
+                        isMobRevPausedRef.current = true
+                        setMobRevIdx(idx)
+                        setTimeout(() => { isMobRevPausedRef.current = false }, 4000)
+                      }}
+                    />
+                  ))}
+                </div>
+                <span className="lumos-mob-explore-txt">Auto-sliding 3D reviews • Swipe left/right</span>
+              </div>
+            </section>
+
+            {/* ── SCREEN 4: BUY (Full Screen Black + ₹199 64px Pulse + Countdown + Progress + CTA) ── */}
+            <section className={`lumos-mob-screen is-screen-buy ${mobScreen === 3 ? 'is-active' : ''}`}>
+              <div className="lumos-mob-buy-wrap">
+                <span className="lumos-mob-offer-chip">🔥 LAUNCH OFFER · LIMITED TIME</span>
+
+                <div className="lumos-mob-buy-price">₹199</div>
+
+                <div className="lumos-mob-countdown">
+                  Offer ends in <span>{formatOfferTimer(offerSecs)}</span>
+                </div>
+
+                <div className="lumos-mob-progress-wrap">
+                  <div className="lumos-mob-progress-labels">
+                    <span>70% Sold</span>
+                    <span>Instant Drive Access</span>
+                  </div>
+                  <div className="lumos-mob-progress-track">
+                    <div className="lumos-mob-progress-fill" />
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  className="lumos-mob-gold-cta-btn"
+                  onClick={() => setMobBottomSheetOpen(true)}
+                >
+                  <span>⚡ BUY NOW - ₹199</span>
+                </button>
+
+                <p className="lumos-mob-buy-footnote">
+                  No monthly fee. One-time payment. Lifetime Access.
+                </p>
+              </div>
+            </section>
+          </div>
+        </div>
+
+        {/* Fixed 4-Tab Bottom Navigation Bar */}
+        <nav className="lumos-mob-bottom-nav" aria-label="Store App Navigation">
+          {[
+            { idx: 0, icon: '⌂', label: 'Home' },
+            { idx: 1, icon: '▤', label: 'Templates' },
+            { idx: 2, icon: '★', label: 'Reviews' },
+            { idx: 3, icon: '₹199', label: 'Buy', isBuy: true },
+          ].map((tab) => (
+            <button
+              key={tab.label}
+              type="button"
+              className={`lumos-mob-nav-btn ${mobScreen === tab.idx ? 'is-active' : ''} ${tab.isBuy ? 'is-buy-tab' : ''}`}
+              onClick={() => setMobScreen(tab.idx)}
+            >
+              <span className={`lumos-mob-nav-icon ${tab.isBuy ? 'is-gold-tag' : ''}`}>{tab.icon}</span>
+              <span className="lumos-mob-nav-lbl">{tab.label}</span>
+            </button>
+          ))}
+        </nav>
+
+        {/* Bottom Sheet Payment Drawer (UPI / Card — Slides Up Without New Page) */}
+        {mobBottomSheetOpen && (
+          <div
+            className="lumos-mob-sheet-backdrop"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setMobBottomSheetOpen(false)
+            }}
+          >
+            <div className="lumos-mob-bottom-sheet" role="dialog" aria-modal="true" aria-label="Quick Checkout">
+              <div className="lumos-mob-sheet-handle" />
+              <div className="lumos-mob-sheet-head">
+                <div>
+                  <div className="lumos-mob-sheet-title">All-in-One Excel Suite</div>
+                  <div className="lumos-mob-sheet-sub">One-time ₹199 · Instant Google Drive</div>
+                </div>
+                <button
+                  type="button"
+                  className="lumos-mob-sheet-close"
+                  onClick={() => setMobBottomSheetOpen(false)}
+                >
+                  ✕
+                </button>
+              </div>
+
+              <div className="lumos-mob-pay-tabs">
+                <button
+                  type="button"
+                  className={`lumos-mob-pay-tab ${mobPayMethod === 'upi' ? 'is-active' : ''}`}
+                  onClick={() => setMobPayMethod('upi')}
+                >
+                  <span>📱 UPI (GPay / PhonePe)</span>
+                </button>
+                <button
+                  type="button"
+                  className={`lumos-mob-pay-tab ${mobPayMethod === 'card' ? 'is-active' : ''}`}
+                  onClick={() => setMobPayMethod('card')}
+                >
+                  <span>💳 Debit / Credit Card</span>
+                </button>
+              </div>
+
+              <form onSubmit={handleStartPayment} className="lumos-mob-sheet-form">
+                <input
+                  type="text"
+                  required
+                  placeholder="Full Name *"
+                  value={custName}
+                  onChange={(e) => setCustName(e.target.value)}
+                  className="lumos-mob-sheet-input"
+                />
+                <input
+                  type="email"
+                  required
+                  placeholder="Email for Google Drive Link *"
+                  value={custEmail}
+                  onChange={(e) => setCustEmail(e.target.value)}
+                  className="lumos-mob-sheet-input"
+                />
+                <button
+                  type="submit"
+                  className="lumos-mob-gold-cta-btn"
+                  disabled={isPaying}
+                >
+                  <span>
+                    {isPaying
+                      ? 'Opening Secure Checkout...'
+                      : `PAY ₹199 VIA ${mobPayMethod === 'upi' ? 'UPI' : 'CARD'} →`}
+                  </span>
+                </button>
+              </form>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* ── Persistent Sticky Bottom Buy Bar (Desktop >768px Only) ── */}
       {typeof document !== 'undefined' && createPortal(
-        <aside
-          className={`lumos-sticky-buy-bar ${showMobileSticky ? 'is-sticky-visible' : ''}`}
-          aria-label="Quick Purchase Bar"
-        >
+        <aside className="lumos-sticky-buy-bar" aria-label="Quick Purchase Bar">
           <div className="lumos-sticky-buy-left">
             <span className="lumos-sticky-title">All-in-One Suite - {displayPrice}</span>
             <span className="lumos-sticky-sub">One-time payment. Yours forever. • Instant Google Drive</span>
@@ -2228,8 +2560,7 @@ export default function WebDevStore() {
             className="lumos-sticky-buy-btn interactive"
             onClick={() => handleOpenCheckoutModal(PRODUCTS[0])}
           >
-            <span className="lumos-cta-desktop">BUY NOW - {displayPrice} →</span>
-            <span className="lumos-cta-mobile">BUY NOW</span>
+            <span>BUY NOW - {displayPrice} →</span>
           </button>
         </aside>,
         document.body
