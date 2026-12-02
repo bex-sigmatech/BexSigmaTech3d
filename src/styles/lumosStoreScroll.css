@@ -3927,3 +3927,131 @@ body.lumos-store-ad-active .live-voice-hud-wrap {
     border-color: #D4AF37;
   }
 }
+
+/* ══════════════════════════════════════════════════════════════════════════
+   DESKTOP / LAPTOP ONLY FONT UPGRADE (@media min-width: 1024px)
+   ONLY font-family, font-weight, line-height, letter-spacing & clean letterforms.
+   Layout, spacing, colors, font-sizes, mobile & tablet views remain 100% untouched.
+   ══════════════════════════════════════════════════════════════════════════ */
+@media (min-width: 1024px) {
+  /* Remove dripping/stretched text effects on display text */
+  .lumos-footer-letter-drip {
+    display: none !important;
+  }
+
+  /* Restore collapsed trailing space inside inline-block "people " span before "say about" */
+  .lumos-review-cube-word.ghost-left::after {
+    content: '\00a0';
+  }
+
+  /* 1. Headlines ONLY: Inter 800, taller breathable line-height 1.15, clean -0.02em tracking */
+  .lumos-brand-pill,
+  .lumos-intro-marquee-content,
+  .lumos-hero-headline,
+  .lumos-hero-side-sub,
+  .lumos-strike-new,
+  .lumos-sticky-title,
+  .lumos-bex-watermark,
+  .lumos-torn-headline,
+  .lumos-stat-val,
+  .lumos-heading-xlarge,
+  .lumos-polaroid-title,
+  .lumos-sticker-title,
+  .lumos-products-title,
+  .lumos-preview-bg-text,
+  .lumos-preview-name,
+  .lumos-row-index,
+  .lumos-row-name,
+  .lumos-callout-left strong,
+  .lumos-cube-name,
+  .lumos-reviews-heading,
+  .lumos-review-headline,
+  .lumos-review-author,
+  .lumos-buybox-heading,
+  .lumos-footer-statement,
+  .lumos-footer-hello,
+  .lumos-footer-bex {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-weight: 800;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    font-stretch: normal;
+  }
+
+  /* 2a. Body / Paragraph / Small Text ONLY: Inter 400, line-height 1.6 */
+  .lumos-store-experience,
+  .lumos-hero-nav-links a,
+  .lumos-hero-subhead,
+  .lumos-hero-side-micro,
+  .lumos-hero-side-sub .lumos-bracket-tag,
+  .lumos-strike-old,
+  .lumos-strike-note,
+  .lumos-hero-trust-line,
+  .lumos-moved-tagline,
+  .lumos-repeat-urgency,
+  .lumos-sticky-sub,
+  .lumos-hero-bottom-left,
+  .lumos-hero-bottom-right,
+  .lumos-bracket-tag,
+  .lumos-scramble-tag,
+  .lumos-torn-sub,
+  .lumos-stat-label,
+  .lumos-stat-bracket,
+  .lumos-polaroid-date,
+  .lumos-sticker-badge,
+  .lumos-sticker-desc,
+  .lumos-ticker-content,
+  .lumos-products-sub,
+  .lumos-preview-tag,
+  .lumos-preview-tagline,
+  .lumos-row-tagline,
+  .lumos-row-category,
+  .lumos-expanded-chip,
+  .lumos-callout-left span,
+  .lumos-expert-meta-header,
+  .lumos-cube-top-row,
+  .lumos-cube-letter,
+  .lumos-cube-quote,
+  .lumos-cube-bio,
+  .lumos-review-body,
+  .lumos-review-role,
+  .lumos-review-pill,
+  .lumos-buybox-pill,
+  .lumos-buybox-guarantee,
+  .lumos-footer-col-center,
+  .lumos-footer-col-right,
+  .lumos-footer-meta-label,
+  .lumos-footer-meta-item,
+  .lumos-footer-bottom-row {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-weight: 400;
+    line-height: 1.6;
+  }
+
+  /* 2b. Buttons ONLY: Inter 700, line-height 1.3 */
+  .lumos-intro-skip-btn,
+  .lumos-currency-btn,
+  .lumos-cart-btn,
+  .lumos-get-started-btn,
+  .lumos-pink-price-badge,
+  .lumos-hero-buy-btn,
+  .lumos-hero-cart-btn,
+  .lumos-repeat-buy-btn,
+  .lumos-sticky-buy-btn,
+  .lumos-ticker-btn,
+  .lumos-preview-btn,
+  .lumos-buy-pill-btn,
+  .lumos-callout-pink-btn,
+  .lumos-face-tab,
+  .lumos-cube-pink-cta,
+  .lumos-action-btn-primary,
+  .lumos-action-btn-cart,
+  .lumos-action-btn-wa,
+  .lumos-footer-col-left a,
+  .lumos-footer-top-btn {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-weight: 700;
+    line-height: 1.3;
+    letter-spacing: normal;
+  }
+}
