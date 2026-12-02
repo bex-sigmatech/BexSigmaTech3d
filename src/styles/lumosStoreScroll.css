@@ -3944,33 +3944,41 @@ body.lumos-store-ad-active .live-voice-hud-wrap {
     content: '\00a0';
   }
 
-  /* 1. Headlines ONLY: Inter 800, taller breathable line-height 1.15, clean -0.02em tracking */
-  .lumos-brand-pill,
+  /* 1. BIG HEADLINES & SECTION TITLES ONLY: Sora 800, 1.15 line-height, -0.02em tracking */
   .lumos-intro-marquee-content,
   .lumos-hero-headline,
+  .lumos-bex-watermark,
+  .lumos-torn-headline,
+  .lumos-heading-xlarge,
+  .lumos-products-title,
+  .lumos-preview-bg-text,
+  .lumos-reviews-heading,
+  .lumos-buybox-heading,
+  .lumos-footer-statement,
+  .lumos-footer-hello,
+  .lumos-footer-bex {
+    font-family: 'Sora', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-weight: 800;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    font-stretch: normal;
+  }
+
+  /* Secondary UI subheads / card titles / price callouts stay clean Inter */
+  .lumos-brand-pill,
   .lumos-hero-side-sub,
   .lumos-strike-new,
   .lumos-sticky-title,
-  .lumos-bex-watermark,
-  .lumos-torn-headline,
   .lumos-stat-val,
-  .lumos-heading-xlarge,
   .lumos-polaroid-title,
   .lumos-sticker-title,
-  .lumos-products-title,
-  .lumos-preview-bg-text,
   .lumos-preview-name,
   .lumos-row-index,
   .lumos-row-name,
   .lumos-callout-left strong,
   .lumos-cube-name,
-  .lumos-reviews-heading,
   .lumos-review-headline,
-  .lumos-review-author,
-  .lumos-buybox-heading,
-  .lumos-footer-statement,
-  .lumos-footer-hello,
-  .lumos-footer-bex {
+  .lumos-review-author {
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
     font-weight: 800;
     line-height: 1.15;
