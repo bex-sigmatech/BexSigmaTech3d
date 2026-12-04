@@ -116,6 +116,7 @@ export default function AdminDashboard() {
     certificateType: 'Certificate of Completion',
     completionDate: todayStr,
     issueDate: todayStr,
+    completionDetails: '',
     additionalDetails: ''
   })
   const [customCourseInput, setCustomCourseInput] = useState('')
@@ -314,6 +315,7 @@ export default function AdminDashboard() {
         ...prev,
         studentName: '',
         studentId: '',
+        completionDetails: '',
         additionalDetails: ''
       }))
       setCustomCourseInput('')
@@ -928,6 +930,19 @@ export default function AdminDashboard() {
                   />
                 </div>
 
+                {/* Completion Details Paragraph (Optional Custom Override) */}
+                <div className="cert-form-group cert-form-full">
+                  <label className="cert-form-label">
+                    <span>Completion Details (Optional Custom Paragraph)</span>
+                  </label>
+                  <textarea
+                    className="cert-textarea"
+                    placeholder="Enter completion details (leave empty for default paragraph)"
+                    value={formData.completionDetails}
+                    onChange={e => setFormData({ ...formData, completionDetails: e.target.value })}
+                  />
+                </div>
+
                 {/* Additional Details */}
                 <div className="cert-form-group cert-form-full">
                   <label className="cert-form-label">
@@ -1018,33 +1033,43 @@ export default function AdminDashboard() {
                   {formData.studentName.trim() ? formData.studentName.trim().toUpperCase() : 'NAME'}
                 </div>
 
-                {/* 3. Dynamic Description (DSA / Custom Track only) */}
-                {!formData.courseName.toLowerCase().includes('excel') && (
+                {/* 3. Dynamic Description (DSA / Custom Track, or custom completionDetails) */}
+                {(!formData.courseName.toLowerCase().includes('excel') || formData.completionDetails.trim()) && (
                   <div
                     style={{
                       position: 'absolute',
                       left: '8.08%',
-                      top: '58.2%',
-                      width: '58.8%',
+                      top: '57.6%',
+                      width: '61.5%',
+                      minHeight: formData.courseName.toLowerCase().includes('excel') && formData.completionDetails.trim() ? '14.5%' : undefined,
+                      background: formData.courseName.toLowerCase().includes('excel') && formData.completionDetails.trim() ? '#ffffff' : 'transparent',
+                      padding: formData.courseName.toLowerCase().includes('excel') && formData.completionDetails.trim() ? '2px 0' : undefined,
                       fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif",
                       fontSize: 'clamp(0.42rem, 0.95vw, 0.58rem)',
                       lineHeight: 1.35,
                       color: '#475569',
-                      pointerEvents: 'none'
+                      pointerEvents: 'none',
+                      whiteSpace: 'pre-wrap'
                     }}
                   >
-                    For successfully completing the{' '}
-                    <strong style={{ color: '#0f172a', fontWeight: 700 }}>
-                      {formData.courseName === 'CUSTOM'
-                        ? (customCourseInput || 'Custom Course Title')
-                        : (formData.courseName.toLowerCase().includes('dsa')
-                            ? 'Data Structures & Algorithms (DSA) Masterclass'
-                            : formData.courseName)}
-                    </strong>{' '}
-                    and demonstrating practical skills in{' '}
-                    {formData.additionalDetails || (formData.courseName.toLowerCase().includes('dsa')
-                      ? 'data structures, algorithms, problem solving, time complexity analysis, and software development.'
-                      : 'core curriculum concepts, practical problem-solving methodologies, and industry-standard applications.')}
+                    {formData.completionDetails.trim() ? (
+                      formData.completionDetails.trim()
+                    ) : (
+                      <>
+                        For successfully completing the{' '}
+                        <strong style={{ color: '#0f172a', fontWeight: 700 }}>
+                          {formData.courseName === 'CUSTOM'
+                            ? (customCourseInput || 'Custom Course Title')
+                            : (formData.courseName.toLowerCase().includes('dsa')
+                                ? 'Data Structures & Algorithms (DSA) Masterclass'
+                                : formData.courseName)}
+                        </strong>{' '}
+                        and demonstrating practical skills in{' '}
+                        {formData.additionalDetails || (formData.courseName.toLowerCase().includes('dsa')
+                          ? 'data structures, algorithms, problem solving, time complexity analysis, and software development.'
+                          : 'core curriculum concepts, practical problem-solving methodologies, and industry-standard applications.')}
+                      </>
+                    )}
                   </div>
                 )}
 

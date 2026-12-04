@@ -223,8 +223,10 @@ async function generateCertificatePdf(cert) {
 
   // 3. DESCRIPTION TEXT
   // Keep original Canva vector description intact for standard Excel certificates;
-  // replace only for DSA, custom course, or explicit custom additionalDetails.
-  if (!isExcel || (cert.additionalDetails && cert.additionalDetails.trim())) {
+  // replace only for DSA, custom course, custom completionDetails, or explicit additionalDetails.
+  const hasCustomCompletion = Boolean(cert.completionDetails && cert.completionDetails.trim())
+  const hasCustomAdditional = Boolean(cert.additionalDetails && cert.additionalDetails.trim())
+  if (!isExcel || hasCustomCompletion || hasCustomAdditional) {
     page.drawRectangle({
       x: 60,
       y: 176,
@@ -246,7 +248,9 @@ async function generateCertificatePdf(cert) {
         ? 'data structures, algorithms, problem solving, time complexity analysis, and software development.'
         : 'core curriculum concepts, practical problem-solving methodologies, and industry-standard applications.')
 
-    const fullDesc = `For successfully completing the ${courseTitle} and demonstrating practical skills in ${skillsText}`
+    const fullDesc = hasCustomCompletion
+      ? cert.completionDetails.trim().replace(/\s+/g, ' ')
+      : `For successfully completing the ${courseTitle} and demonstrating practical skills in ${skillsText}`
     const lines = wrapText(fullDesc, 82)
     const descStep = lines.length > 3 ? 18.5 : 22.5
     let descY = 237.55

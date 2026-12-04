@@ -221,6 +221,7 @@ router.post('/admin/certificates/issue', requireAdminAuth, async (req, res) => {
       completionDate,
       issueDate,
       studentId,
+      completionDetails,
       additionalDetails
     } = req.body || {}
 
@@ -258,6 +259,7 @@ router.post('/admin/certificates/issue', requireAdminAuth, async (req, res) => {
       completionDate,
       issueDate,
       studentId: studentId ? studentId.trim() : undefined,
+      completionDetails: completionDetails ? completionDetails.trim() : undefined,
       additionalDetails: additionalDetails ? additionalDetails.trim() : undefined,
       verificationUrl
     }
@@ -446,6 +448,7 @@ router.get('/certificates/verify/:certificateId', publicVerifyLimiter, (req, res
         issueDate: cert.issueDate,
         certificateType: cert.certificateType,
         status: 'valid',
+        completionDetails: cert.completionDetails || null,
         additionalDetails: cert.additionalDetails || null,
         verificationUrl: cert.verificationUrl,
         qrDataUrl: cert.qrDataUrl,

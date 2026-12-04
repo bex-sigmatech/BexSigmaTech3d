@@ -284,6 +284,7 @@ module.exports = {
       verificationUrl: certData.verificationUrl,
       pdfPath: certData.pdfPath,
       qrDataUrl: certData.qrDataUrl,
+      completionDetails: certData.completionDetails || undefined,
       additionalDetails: certData.additionalDetails || undefined,
       status: 'valid',
       revokedAt: null,
